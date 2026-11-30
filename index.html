@@ -5680,7 +5680,7 @@ const dairyMeatMeasures={
 };
 const labelRequiredDrinks=['活菌發酵乳','發酵乳','養樂多','多多','比菲多','乳酸菌飲料','益生菌飲料','可爾必思','LA33','AB'];
 const weightUnitGrams={公斤:1000,台斤:600,斤:600,台兩:37.5,兩:37.5,公克:1,克:1,g:1};
-const oatNames=new Set(['燕麥片','大燕麥片','細燕麥片','燕麥','大燕麥']);
+const oatNames=new Set(['燕麥片','大燕麥片','細燕麥片','燕麥','大燕麥','麥片']);
 // 直接份數僅套用類別及單純食物名稱；便當等複合餐點保留原估算。
 const directServingGroups=[
  ['油脂類','油脂','好油','油','橄欖油','魚油','奇亞籽油'],
@@ -5704,6 +5704,7 @@ function normalizeFoodQuantities(input){
 }
 
 // 飲食分析：辨識輸入餐點並計算四類食物份數。
+let fiberFoodIntake=0;
 function estimate(){
  if(!validateRequiredProfile(true)){
    $('analysisSection').hidden=true;
@@ -5719,9 +5720,12 @@ function estimate(){
   ['蛋白質粉',[0,1,0,0]],['蛋白粉',[0,1,0,0]],['優質蛋白',[0,1,0,0]],['高蛋白',[0,1,0,0]],['蛋白質',[0,1,0,0]],['蛋白',[0,1,0,0]],['補體素',[0,1,0,0]],
   ['銀寶善存',[0,0,produceGoal/2,0]],['Double X',[0,0,produceGoal/2,0]],['DoubleX',[0,0,produceGoal/2,0]],['DX',[0,0,produceGoal/2,0]],['善存',[0,0,produceGoal/2,0]],['得力',[0,0,produceGoal/4,0]]
  ];
+ const fiberSupplementNames=new Set(supplementRules.map(([name])=>name.toLowerCase()));
+ const highFiberFoodNames=new Set(['芹菜','地瓜','番薯','纖維片','纖維錠','纖維粉','高纖飲','高纖隨身包','燕麥片','大燕麥片','細燕麥片','燕麥','大燕麥','麥片']);
+ let foodFiberIntake=num('fruit');
  const zeroOilDrink=name=>/(?:咖啡|拿鐵|卡布奇諾|摩卡|豆漿|豆奶|牛奶|鮮奶|羊奶|羊乳|奶茶|優格|優酪乳|發酵乳)$/.test(name)||name==='奶';
  const mealEstimateRules=mealRules.map(([name,values])=>[name,zeroOilDrink(name)?[0,...values.slice(1)]:name.includes('便當')?[3,...values.slice(1)]:values]);
- const estimateRules=[...Object.entries(dairyMeatMeasures).map(([name,m])=>[name,m.values]),...labelRequiredDrinks.map(name=>[name,[0,0,0,0]]),...mealEstimateRules.filter(([name])=>!nutMeasures[name]&&!oatNames.has(name)&&!snackMeasures[name]),...Object.entries(snackMeasures).map(([name,m])=>[name,m.values]),...Object.keys(nutMeasures).map(name=>[name,[1,0,0,0]]),...[...oatNames].map(name=>[name,[0,0,0,1/8]]),...supplementRules,...[...directServingIndex].filter(([name])=>!oatNames.has(name)&&!nutMeasures[name]&&!mealRules.some(([n])=>n===name)&&!supplementRules.some(([n])=>n===name)).map(([name,i])=>[name,[0,0,0,0].map((_,j)=>Number(i===j))])];
+ const estimateRules=[...Object.entries(dairyMeatMeasures).map(([name,m])=>[name,m.values]),...labelRequiredDrinks.map(name=>[name,[0,0,0,0]]),...mealEstimateRules.filter(([name])=>!nutMeasures[name]&&!oatNames.has(name)&&!snackMeasures[name]),...Object.entries(snackMeasures).map(([name,m])=>[name,m.values]),...Object.keys(nutMeasures).map(name=>[name,[1,0,0,0]]),['芹菜',[0,0,1,0]],['番薯',[0,0,0,1]],['纖維片',[0,0,0,0]],['纖維錠',[0,0,0,0]],['纖維粉',[0,0,0,0]],['高纖飲',[0,0,0,0]],['高纖隨身包',[0,0,0,0]],...[...oatNames].map(name=>[name,[0,0,0,1/8]]),...supplementRules,...[...directServingIndex].filter(([name])=>!oatNames.has(name)&&!nutMeasures[name]&&!mealRules.some(([n])=>n===name)&&!supplementRules.some(([n])=>n===name)).map(([name,i])=>[name,[0,0,0,0].map((_,j)=>Number(i===j))])];
  const estimateLookup=new Map(estimateRules.map(([name,portions])=>[name.toLowerCase(),portions]));
  // 完整餐點優先；辨識「餅乾6片」「2片吐司」「麵包2個」等數量。
 
@@ -5780,10 +5784,15 @@ function estimate(){
    } else if(before||after){ // 其他食物保留原有單份估算，避免誤把「1碗」當份數。
      const qty=toQuantity(before||after); if(qty>=0 && ['','份','個','顆','粒','串','支','碗','杯','包','塊','片','條','根','匙','湯匙','茶匙'].includes(unitBefore||unitAfter||''))multiplier=qty;
    }
+   if(!fiberSupplementNames.has(name.toLowerCase())){
+     if(servings[2]>0)foodFiberIntake+=servings[2]*multiplier;
+     else if(highFiberFoodNames.has(name))foodFiberIntake+=(servings[3]>0?servings[3]:1)*multiplier;
+   }
    servings.forEach((value,i)=>totals[i]+=value*multiplier);
    matched.push(name+(multiplier!==1?' ×'+Math.round(multiplier*1000)/1000:''));
    return ' '.repeat(full.length);
  });
+ fiberFoodIntake=Math.round(foodFiberIntake*1000)/1000;
  ['fat','protein','produce','grain'].forEach((id,i)=>$(id).value=Number((Math.round(totals[i]*1000)/1000).toFixed(3)));
  const unknown=remaining.replace(/[\s、，,。；;／/：:\d０-９份碗杯個顆片根匙條塊包]+/g,'').trim();
  $('estimateStatus').textContent=`已辨識 ${matched.length} 項：${matched.join('、')||'無'}。${unknown?'未辨識內容：'+unknown+'（請手動確認份數）':'請依實際份量修正估算。'} 不同品牌、重量及內餡差異大，請依實際份量調整。`;
@@ -5972,7 +5981,7 @@ function drawFactorySection(baseHeight,targetCanvas){
  }
  // X 位於文字右邊的箭頭上，不蓋住項目名稱。
  if(num('fat')<1.5 && num('grain')<grainGoal()/2)cross(510,224);
- if(num('produce')<produceGoal/2)cross(510,301);
+ if(fiberFoodIntake<produceGoal)cross(510,301);
  if(num('water')<num('weight')*35/2)cross(510,344);
  c.restore();
  // 依確認樣式繪製說明框，文字和狀態連動問卷資料。
