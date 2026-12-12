@@ -5612,7 +5612,7 @@ const nutMeasures={
  '腰果':[10,2], '杏仁果':[7,1.4], '杏仁':[7,1.4],
  '夏威夷果':[7,2.5], '夏威夷豆':[7,2.5],
  '葵瓜子':[10,.3], '葵花子':[10,.3], '葵瓜子仁':[10,.3], '葵花子仁':[10,.3],
- '核桃仁':[7,3.5], '南瓜子':[10,.3], '堅果':[10,2]
+ '核桃仁':[7,3.5], '南瓜子':[10,.3], '芝麻粉':[10,10], '堅果':[10,2]
 };
 // 零食為可食重量的暫定粗估，不是品牌檢驗值。糖分不併入五穀雜糧。
 // base：預設一份克數；piece：一顆／片／條／塊克數；values：油脂、蛋白、蔬果、五穀碗。
@@ -5687,6 +5687,8 @@ const festivalMeasures={
 Object.assign(snackMeasures,festivalMeasures);
 // 本表乳品只計蛋白質，乳脂不列入油脂欄；蛋白質7g／份，實際以標示為準。
 const dairyMeatMeasures={
+ '牛奶':{base:240,values:[0,1,0,0],kind:'milk'},
+ '鮮奶':{base:240,values:[0,1,0,0],kind:'milk'},
  '優格':{base:100,values:[0,.5,0,0],kind:'yogurt'},
  '優酪乳':{base:100,values:[0,.45,0,0],kind:'milk'},
  '羊奶':{base:100,values:[0,.5,0,0],kind:'milk'},
@@ -5789,7 +5791,7 @@ function estimate(){
  const highFiberFoodNames=new Set(['芹菜','地瓜','番薯','纖維片','纖維錠','纖維粉','高纖飲','高纖隨身包','燕麥片','大燕麥片','細燕麥片','燕麥','大燕麥','麥片']);
  const zeroOilDrink=name=>/(?:咖啡|拿鐵|卡布奇諾|摩卡|豆漿|豆奶|牛奶|鮮奶|羊奶|羊乳|奶茶|優格|優酪乳|發酵乳)$/.test(name)||name==='奶';
  const mealEstimateRules=mealRules.map(([name,values])=>[name,zeroOilDrink(name)?[0,...values.slice(1)]:name.includes('便當')?[3,...values.slice(1)]:values]);
- const estimateRules=[...Object.entries(dairyMeatMeasures).map(([name,m])=>[name,m.values]),...labelRequiredDrinks.map(name=>[name,[0,0,0,0]]),...mealEstimateRules.filter(([name])=>!nutMeasures[name]&&!oatNames.has(name)&&!snackMeasures[name]),...Object.entries(snackMeasures).map(([name,m])=>[name,m.values]),...Object.keys(nutMeasures).map(name=>[name,[1,0,0,0]]),['芹菜',[0,0,1,0]],['番薯',[0,0,0,1]],['纖維片',[0,0,0,0]],['纖維錠',[0,0,0,0]],['纖維粉',[0,0,0,0]],['高纖飲',[0,0,0,0]],['高纖隨身包',[0,0,0,0]],...[...oatNames].map(name=>[name,[0,0,0,1/8]]),...supplementRules,...[...directServingIndex].filter(([name])=>!oatNames.has(name)&&!nutMeasures[name]&&!mealRules.some(([n])=>n===name)&&!supplementRules.some(([n])=>n===name)).map(([name,i])=>[name,[0,0,0,0].map((_,j)=>Number(i===j))])];
+ const estimateRules=[...Object.entries(dairyMeatMeasures).map(([name,m])=>[name,m.values]),...labelRequiredDrinks.map(name=>[name,[0,0,0,0]]),...mealEstimateRules.filter(([name])=>!nutMeasures[name]&&!oatNames.has(name)&&!snackMeasures[name]),...Object.entries(snackMeasures).map(([name,m])=>[name,m.values]),...Object.keys(nutMeasures).map(name=>[name,[1,0,0,0]]),['芹菜',[0,0,1,0]],['番薯',[0,0,0,1]],['五穀粉',[0,0,0,1]],['纖維片',[0,0,0,0]],['纖維錠',[0,0,0,0]],['纖維粉',[0,0,0,0]],['高纖飲',[0,0,0,0]],['高纖隨身包',[0,0,0,0]],...[...oatNames].map(name=>[name,[0,0,0,1/8]]),...supplementRules,...[...directServingIndex].filter(([name])=>!oatNames.has(name)&&!nutMeasures[name]&&!mealRules.some(([n])=>n===name)&&!supplementRules.some(([n])=>n===name)).map(([name,i])=>[name,[0,0,0,0].map((_,j)=>Number(i===j))])];
  const estimateLookup=new Map(estimateRules.map(([name,portions])=>[name.toLowerCase(),portions]));
  // 完整餐點優先；辨識「餅乾6片」「2片吐司」「麵包2個」等數量。
 
@@ -5798,7 +5800,7 @@ function estimate(){
  const amountPattern='(?:[0-9]+\\s*\\/\\s*[0-9]+|[0-9]+(?:\\.[0-9]+)?)';
  const unitPattern='毫升|毫公升|公升|ml|cc|瓶|罐|盒|平匙|公斤|台斤|斤|台兩|兩|公克|克|湯匙|茶匙|匙|粒|片|個|顆|包|份|條|塊|貫|串|支|碗|杯|籠|根|尾|隻|粒|g';
  const names=[...estimateRules].sort((a,b)=>b[0].length-a[0].length).map(([n])=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
- const quantityRegex=new RegExp('(?:('+amountPattern+')\\s*('+unitPattern+')\\s*)?('+names+')(?:\\s*('+amountPattern+')\\s*('+unitPattern+')?)?','gi');
+ const quantityRegex=new RegExp('(?<![\\u3400-\\u9fffA-Za-z0-9])(?:('+amountPattern+')\\s*('+unitPattern+')\\s*)?('+names+')(?:\\s*('+amountPattern+')\\s*('+unitPattern+')?)?','gi');
  const remaining=source.replace(quantityRegex,(full,before,unitBefore,name,after,unitAfter,offset)=>{
    let servings=estimateLookup.get(name.toLowerCase());let multiplier=1;
    const qty=toQuantity(before||after||'1'),unit=(unitBefore||unitAfter||'').toLowerCase();
@@ -5837,6 +5839,9 @@ function estimate(){
      else if(['顆','粒','個'].includes(unit))multiplier=qty*gramsPerPiece/gramsPerServing;
      else if(['匙','湯匙','茶匙'].includes(unit))multiplier=qty*(unit==='茶匙'?10/3:10)/gramsPerServing;
      else multiplier=qty; // 未寫單位按份，並於填寫說明註明。
+   }else if(name==='五穀粉'){
+     // 五穀粉以公克輸入；沿用本表大燕麥片10g=1/8份的估算基準。
+     multiplier=['公克','克','g'].includes(unit)?qty/80:unit==='碗'?qty*8:qty;
    }else if(oatNames.has(name)){
      multiplier=['公克','克','g'].includes(unit)?qty/10:unit==='碗'?qty*8:qty;
    }else if(bakeryNames.has(name)){
