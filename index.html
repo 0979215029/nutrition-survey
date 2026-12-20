@@ -92,12 +92,24 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span id="localContact">正在讀取問卷資料…</span></div>
 <div id="syncState" role="status" hidden style="font-size:12px;color:#53645a">正在連接管理中心…</div>
 </div>
-<section id="portalHome"><h1>紐崔萊營養保健服務</h1><p>請選擇需要的功能</p><div class="portalGrid"><button type="button" class="portalBtn" onclick="portalOpen('assessment')">① 飲食評估</button><button type="button" class="portalBtn" onclick="portalOpen('products')">② 紐崔萊產品介紹</button><button type="button" class="portalBtn" onclick="portalOpen('therapy')">③ 食療與營養</button><button type="button" class="portalBtn" onclick="portalOpen('shopping')">④ 分享購物網址</button><button type="button" class="portalBtn" onclick="portalOpen('dietGuide')">⑤ 衛生署每日飲食建議<br>（健康餐說明）</button><button type="button" class="portalBtn" onclick="portalOpen('records')">⑥ 評估記錄</button><button type="button" id="customerMenu" class="portalBtn" onclick="portalOpen('customers')" disabled>⑦ 客戶管理</button></div><a id="cloudAdmin" hidden href="https://hou-nutrition-cloud.flowytrout15.chatgpt.site/admin" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:5px;font-size:15px;color:#287944">管理中心</a></section>
+<section id="portalHome"><h1>紐崔萊營養保健服務</h1><p>請選擇需要的功能</p><div class="portalGrid"><button type="button" class="portalBtn" onclick="portalOpen('assessment')">① 飲食評估</button><button type="button" class="portalBtn" onclick="portalOpen('products')">② 紐崔萊產品介紹</button><button type="button" class="portalBtn" onclick="portalOpen('therapy')">③ 食療與營養</button><button type="button" class="portalBtn" onclick="portalOpen('shopping')">④ 分享購物網址</button><button type="button" class="portalBtn" onclick="portalOpen('dietGuide')">⑤ 衛生署每日飲食建議<br>（健康餐說明）</button><button type="button" class="portalBtn" onclick="portalOpen('records')">⑥ 評估與電子名片記錄</button><button type="button" id="customerMenu" class="portalBtn" onclick="portalOpen('customers')" disabled>⑦ 客戶管理</button></div><a id="cloudAdmin" hidden href="https://hou-nutrition-cloud.flowytrout15.chatgpt.site/admin" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:5px;font-size:15px;color:#287944">管理中心</a></section>
 <section id="portalCustomers" hidden><div id="customerTop"><button type="button" onclick="portalOpen('home')">← 返回首頁</button><strong>⑦ 客戶管理</strong></div><p id="customerGate" role="status">正在確認使用權限…</p><iframe id="customerFrame" title="客戶管理" hidden></iframe></section><section id="portalRecords" class="portalPage" hidden>
 <button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button>
-<h2>評估記錄</h2><p id="recordCount" aria-live="polite">共評估 0 人，購買 0 人，加入 0 人</p>
+<h2>評估與電子名片記錄</h2><div id="pcardStatsPanel" style="background:#fff;border:1px solid #cbd8c8;border-radius:12px;padding:14px;margin:18px 0">
+  <h3 style="color:#29753d;margin:0 0 8px">電子名片 PCARD 統計</h3>
+  <p id="pcardStatsContact" style="margin:0 0 8px;font-size:16px"></p>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+    <div style="background:#eaf5ea;border-radius:10px;padding:12px;text-align:center"><div style="font-size:16px">名片瀏覽人數</div><strong id="pcardViewTotal" style="display:block;font-size:30px;color:#29753d">—</strong></div>
+    <div style="background:#eaf1fa;border-radius:10px;padding:12px;text-align:center"><div style="font-size:16px">進入購物商城人數</div><strong id="pcardShopTotal" style="display:block;font-size:30px;color:#245085">—</strong></div>
+  </div>
+  <p id="pcardStatsStatus" role="status" aria-live="polite" style="font-size:15px;margin:8px 0">正在等待查詢</p>
+  <p style="font-size:14px;color:#53645a">累計人數由管理中心統計。同一瀏覽器去重，跨裝置可能重複計數；商城數含自動導入，不代表購買。</p>
+  <button type="button" id="pcardStatsRefresh">重新整理統計</button>
+</div>
+<h3>飲食評估記錄</h3><p id="recordCount" aria-live="polite">共評估 0 人，購買 0 人，加入 0 人</p>
 <div class="actions"><button type="button" id="exportRecords">匯出備份</button><button type="button" class="secondary" id="importRecords">匯入還原</button><input id="recordBackupFile" type="file" accept=".json,application/json" hidden></div>
 <p><small>成功產生評估圖後自動記錄；同名稱更新日期，保留訂貨、加入與備註。資料保存在此手機的同一個瀏覽器，請定期匯出備份。</small></p>
+<h3>評估對象明細</h3>
 <p id="recordStatus" role="status" aria-live="polite"></p><div id="recordList"></div>
 </section>
 <section id="portalAssessment" hidden><div class="portalPage"><button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button></div><main>
@@ -303,7 +315,7 @@ function portalOpen(page){
  const pages={home:'portalHome',assessment:'portalAssessment',products:'portalProducts',therapy:'portalTherapy',shopping:'portalShopping',dietGuide:'portalDietGuide',records:'portalRecords'};
  for(const [key,id] of Object.entries(pages))document.getElementById(id).hidden=(key!==page);
  if(page==='shopping')document.getElementById('portalShopLink').href=document.getElementById('orderLink').href;
- if(page==='records')renderAssessmentRecords();
+ if(page==='records'){renderAssessmentRecords();if(typeof renderPcardStats==='function')void renderPcardStats();}
  window.scrollTo(0,0);
 }
 </script>
@@ -7043,6 +7055,36 @@ document.addEventListener('click', function(event){
  const items=[...root.querySelectorAll('*')].filter(el=>!el.closest('#resultSection')&&!el.matches('canvas,img,script,style'));
  const sizes=items.map(el=>parseFloat(getComputedStyle(el).fontSize)||16);
  items.forEach((el,i)=>el.style.setProperty('font-size',(sizes[i]*1.5)+'px','important'));
+})();
+</script>
+<script>
+// 2026-12-20: 第6項依既有雲端問卷連線，自動取得目前問卷者的 PCARD 累計統計。
+// 不建立名片瀏覽事件、不傳送其他人的查詢識別、不讀取管理者名單。
+(function(){
+ const el=id=>document.getElementById(id);
+ let busy=false;
+ function clearStats(){el('pcardViewTotal').textContent='—';el('pcardShopTotal').textContent='—';}
+ async function load(){
+  if(busy)return;
+  const button=el('pcardStatsRefresh'),status=el('pcardStatsStatus');
+  el('pcardStatsContact').textContent='問卷者：'+(originalContact.name||'未提供');
+  clearStats();
+  if(!originalContact.name||!originalContact.phone){status.textContent='請使用包含問卷者資料的完整網址。';return;}
+  if(isShopBlocked()){status.textContent='目前無法查詢此問卷者的統計。';return;}
+  busy=true;button.disabled=true;status.textContent='正在向雲端管理中心查詢…';
+  try{
+   if(!await syncSettings()||!sessionToken)throw Error('目前無法連接雲端管理中心');
+   if(isShopBlocked())throw Error('目前無法查詢此問卷者的統計');
+   const data=await requestCloud({action:'pcardStats'});
+   if(!data.ok||![data.views,data.shops].every(x=>Number.isSafeInteger(x)&&x>=0))throw Error('雲端統計格式不正確');
+   el('pcardViewTotal').textContent=data.views.toLocaleString('zh-TW');
+   el('pcardShopTotal').textContent=data.shops.toLocaleString('zh-TW');
+   status.textContent='已更新：'+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+  }catch(e){clearStats();status.textContent='無法取得統計，請確認網路及問卷網址，或稍後重新整理。飲食評估記錄不受影響。';}
+  finally{busy=false;button.disabled=false;}
+ }
+ window.renderPcardStats=load;
+ el('pcardStatsRefresh').addEventListener('click',()=>void load());
 })();
 </script>
 </body>
