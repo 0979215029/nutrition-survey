@@ -102,9 +102,9 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
     <div style="background:#eaf5ea;border-radius:10px;padding:12px;text-align:center"><div style="font-size:16px">名片瀏覽人數</div><strong id="pcardViewTotal" style="display:block;font-size:30px;color:#29753d">—</strong></div>
     <div style="background:#eaf1fa;border-radius:10px;padding:12px;text-align:center"><div style="font-size:16px">進入購物商城人數</div><strong id="pcardShopTotal" style="display:block;font-size:30px;color:#245085">—</strong></div>
   </div>
-  <p id="pcardStatsStatus" role="status" aria-live="polite" style="font-size:15px;margin:8px 0">正在等待查詢</p>
+  <div hidden style="display:none!important">  <p id="pcardStatsStatus" role="status" aria-live="polite" style="font-size:15px;margin:8px 0">正在等待查詢</p>
   <p style="font-size:14px;color:#53645a">累計人數由管理中心統計。同一瀏覽器去重，跨裝置可能重複計數；商城數含自動導入，不代表購買。</p>
-  <button type="button" id="pcardStatsRefresh">重新整理統計</button>
+  <button type="button" id="pcardStatsRefresh">重新整理統計</button></div>
 </div>
 <h3>飲食評估記錄</h3><p id="recordCount" aria-live="polite">共評估 0 人，購買 0 人，加入 0 人</p>
 <div class="actions"><button type="button" id="exportRecords">匯出備份</button><button type="button" class="secondary" id="importRecords">匯入還原</button><input id="recordBackupFile" type="file" accept=".json,application/json" hidden></div>
