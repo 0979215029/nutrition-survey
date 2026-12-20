@@ -96,8 +96,7 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 <section id="portalCustomers" hidden><div id="customerTop"><button type="button" onclick="portalOpen('home')">← 返回首頁</button><strong>⑦ 客戶管理</strong></div><p id="customerGate" role="status">正在確認使用權限…</p><iframe id="customerFrame" title="客戶管理" hidden></iframe></section><section id="portalRecords" class="portalPage" hidden>
 <button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button>
 <h2>評估與電子名片記錄</h2><div id="pcardStatsPanel" style="background:#fff;border:1px solid #cbd8c8;border-radius:12px;padding:14px;margin:18px 0">
-  <h3 style="color:#29753d;margin:0 0 8px">電子名片 PCARD 統計</h3>
-  <p id="pcardStatsContact" style="margin:0 0 8px;font-size:16px"></p>
+  <h3 style="color:#29753d;margin:0 0 8px">電子名片統計</h3>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
     <div style="background:#eaf5ea;border-radius:10px;padding:12px;text-align:center"><div style="font-size:16px">名片瀏覽人數</div><strong id="pcardViewTotal" style="display:block;font-size:30px;color:#29753d">—</strong></div>
     <div style="background:#eaf1fa;border-radius:10px;padding:12px;text-align:center"><div style="font-size:16px">進入購物商城人數</div><strong id="pcardShopTotal" style="display:block;font-size:30px;color:#245085">—</strong></div>
@@ -7067,7 +7066,6 @@ document.addEventListener('click', function(event){
  async function load(){
   if(busy)return;
   const button=el('pcardStatsRefresh'),status=el('pcardStatsStatus');
-  el('pcardStatsContact').textContent='問卷者：'+(originalContact.name||'未提供');
   clearStats();
   if(!originalContact.name||!originalContact.phone){status.textContent='請使用包含問卷者資料的完整網址。';return;}
   if(isShopBlocked()){status.textContent='目前無法查詢此問卷者的統計。';return;}
