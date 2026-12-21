@@ -98,6 +98,7 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 #recordList .recordChecks{grid-column:2/-1;display:flex;align-items:center;justify-content:space-between;gap:0;white-space:nowrap;font-size:15px;font-size:min(5.45cqi,21px);max-width:390px}
 #recordList label{display:flex;align-items:center;font:inherit;gap:.12em;padding:0;margin:0;min-height:38px;cursor:pointer}
 #recordList input[type=checkbox]{appearance:none;box-sizing:border-box;font:inherit;width:1em;height:1em;min-height:0;padding:0;margin:0;border:2px solid currentColor;color:#222;background:white;border-radius:50%;cursor:pointer}
+#recordList label.regularDisabled,#recordList input[type=checkbox]:disabled{color:#c8c8c8;opacity:1;cursor:default;-webkit-text-fill-color:#c8c8c8}
 #recordList input:checked{color:#237449;background:#237449;box-shadow:inset 0 0 0 2px white}
 </style></head>
 <body class="portalHomeMode">
@@ -6818,7 +6819,7 @@ function validateRecordData(rows){
  return rows.map(r=>{
   if(!r||typeof r.name!=='string'||!r.name.trim()||typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date||typeof r.ordered!=='boolean'||typeof r.joined!=='boolean'||(r.regular!==undefined&&typeof r.regular!=='boolean')||typeof r.notes!=='string')throw new Error('記錄欄位不正確');
   const name=r.name.trim();if(seen.has(name))throw new Error('備份含重複名稱');seen.add(name);
-  return {name,date:r.date,ordered:r.ordered,joined:r.joined,regular:r.regular??false,notes:r.notes};
+  return {name,date:r.date,ordered:r.ordered,joined:r.joined,regular:r.joined && r.regular===true,notes:r.notes};
  });
 }
 function persistAssessmentRecords(){
@@ -6870,12 +6871,25 @@ function renderAssessmentRecords(){
   remove.setAttribute('aria-label','刪除'+row.name);remove.addEventListener('click',()=>confirmDeleteAssessmentRecord(row));
   const checks=document.createElement('div');checks.className='recordChecks';
   const date=document.createElement('time');date.dateTime=row.date;date.textContent=row.date.replaceAll('-','/');checks.append(date);
+  let regularInput,regularLabel;
+  function syncRegular(){
+   if(!row.joined)row.regular=false;
+   regularInput.disabled=!row.joined;
+   regularInput.checked=row.regular;
+   regularLabel.classList.toggle('regularDisabled',!row.joined);
+  }
   for(const [key,title] of [['ordered','產品'],['joined','會員'],['regular','長客']]){
    const label=document.createElement('label'),input=document.createElement('input');
    input.type='checkbox';input.checked=row[key];
-   input.addEventListener('change',()=>{row[key]=input.checked;persistAssessmentRecords();updateAssessmentRecordCount();});
+   if(key==='regular'){regularInput=input;regularLabel=label;}
+   input.addEventListener('change',()=>{
+    row[key]=input.checked;
+    syncRegular();
+    persistAssessmentRecords();updateAssessmentRecordCount();
+   });
    label.append(input,title);checks.append(label);
   }
+  syncRegular();
   card.append(num,heading,field,remove,checks);list.append(card);
  });
 }
