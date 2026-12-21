@@ -178,6 +178,7 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 #teamTree button{position:absolute;top:55%;height:45%;width:32%;padding:0;border:none;background:transparent;box-shadow:none;transform:none;border-radius:50%;margin:0}
 #teamTree button:focus-visible{outline:3px solid #24684e}
 #teamLabels{display:grid;grid-template-columns:repeat(3,1fr);font-size:clamp(13px,4.6cqw,18px);line-height:1.45;font-weight:bold;color:#276345}
+#teamLabels .childCounts{font-size:14px;line-height:1.55;color:#465e55;margin-top:6px;font-weight:500}
 #teamLabels div{white-space:pre-line;overflow-wrap:anywhere}
 #teamStage .teamCopy{background:#fff5c9;color:#664600;text-align:left;padding:12px;margin-top:16px;border-radius:12px;font-weight:700;line-height:1.7;white-space:normal;text-decoration:none}
 #teamStage .teamCopy strong{color:#a43813}
@@ -186,7 +187,8 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 </style>
 <div id="teamStage" hidden>
 <div class="tenTitle">恭喜完成10位長客的點燈比賽，月收入5仟元以上。</div>
-<div>請點邀請長客會員3位，一起來參加比賽</div>
+<div class="tenTitle" id="bronzeTitle" hidden>恭喜完成銅章，<br>您目前收入每月有3萬到5萬元</div>
+<div id="teamIntro">請點邀請長客會員3位，一起來參加比賽</div>
 <div id="teamTree">
 <svg viewBox="0 0 600 514" aria-hidden="true">
 <defs>
@@ -201,6 +203,7 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 </svg>
 </div>
 <div id="teamLabels"></div>
+<div class="teamCopy" id="platinumCopy" hidden>自動的生命力，協助完成a～i也完成長客點燈，您就符合白金資格，<strong>月收入5萬到10萬</strong>，還能符合每年一次的免費海外旅遊哦～～～</div>
 <div class="teamCopy">5萬X4組&gt;20萬營業額，獎金15%，銅章加碼70%，就有<strong>每月3萬～5萬元</strong>的收入，並可解鎖進入百萬收入和免費國外旅遊哦～</div>
 </div>
 <div role="status" id="teamStatus"></div></div>
@@ -6946,7 +6949,10 @@ function teamData(rows){
  return [0,1,2].map(i=>{
   const m=rows?.[i];if(!codeOK(m?.code)||used.has(m.code))return null;
   used.add(m.code);
-  return {code:m.code,name:String(m.name||'').slice(0,60),lit:Number.isInteger(m.lit)?m.lit:null,rings:Number.isInteger(m.rings)?m.rings:0};
+  const children=[0,1,2].map(j=>{
+   const c=m.children?.[j];return c?{lit:Number.isInteger(c.lit)?c.lit:null,rings:Number.isInteger(c.rings)?c.rings:0}:null;
+  });
+  return {children,code:m.code,name:String(m.name||'').slice(0,60),lit:Number.isInteger(m.lit)?m.lit:null,rings:Number.isInteger(m.rings)?m.rings:0};
  });
 }
 let team=teamData(),eligible=false,lampTimer,lampBusy=false,lampAgain=false;
@@ -6963,18 +6969,53 @@ function paintTeam(){
   for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
   wheels.append(el);return el;
  }
+ const bronze=team.every(m=>m?.lit>=10);
+ const expanded=bronze||team.some(m=>m?.lit>=10&&m.children?.some(Boolean));
+ const stage=recordEl('teamStage'),tree=recordEl('teamTree');
+ tree.querySelector('svg').setAttribute('viewBox',expanded?'0 0 600 634':'0 0 600 514');
+ stage.querySelector('.tenTitle').hidden=bronze;
+ recordEl('bronzeTitle').hidden=!bronze;
+ recordEl('teamIntro').hidden=expanded;
+ stage.querySelector('.teamCopy:not(#platinumCopy)').hidden=expanded;
+ recordEl('platinumCopy').hidden=!expanded;
+ function wheel(x,y,scale,name,m,solid=false){
+  const g=svg('g',{transform:'translate('+x+' '+y+') scale('+scale+')'});
+  function add(tag,attrs){const el=svg(tag,attrs);g.append(el);return el}
+  const n=m?.lit;
+  if(solid){
+   add('circle',{r:75,fill:'url(#gold)',stroke:'#fff500','stroke-width':7});
+   add('path',{d:'M-62 -21Q-55 -54 -19 -62Q-45 -46 -62 -21',fill:'white'});
+  }else{
+   for(let j=0;j<10;j++){
+    const a=j*Math.PI/5,ring=n!=null&&j>=n&&j<n+m.rings;
+    add('circle',{cx:76*Math.sin(a),cy:-76*Math.cos(a),r:17,fill:j<n?'url(#light)':'#cbcdcc',stroke:j<n?'#eab900':ring?'#ffca00':'white','stroke-width':ring?6:2});
+   }
+   add('circle',{r:48,fill:'#dedfdf'});
+  }
+  add('text',{x:0,y:0,'dominant-baseline':'central','text-anchor':'middle','font-size':Math.min(solid?96:74,(solid?118:85)/Array.from(name).length),'font-weight':900,fill:'#e60b0b'}).textContent=name;
+ }
  team.forEach((m,i)=>{
   const x=100+i*200,k='ABC'[i],name=m?.name||k,n=m?.lit;
-  for(let j=0;j<10;j++){
-   let a=j*Math.PI/5;
-   svg('circle',{cx:x+76*Math.sin(a),cy:418-76*Math.cos(a),r:17,fill:j<n?'url(#light)':'#cbcdcc',stroke:j<n?'#eab900':n!=null&&j<n+m.rings?'#ffca00':'white','stroke-width':j>=n&&n!=null&&j<n+m.rings?6:2});
+  const btn=recordEl('invite'+k);
+  btn.style.top=expanded?'50%':'55%';btn.style.height=expanded?'30%':'45%';
+  const details=[];
+  if(expanded){
+   for(let j=0;j<3;j++){
+    const cx=x+(j-1)*66,letter='abcdefghi'[3*i+j],child=n>=10?m.children?.[j]:null;
+    svg('line',{x1:x,y1:408,x2:cx,y2:573,stroke:'#ed1212','stroke-width':7});
+    wheel(cx,593,.34,letter,child);
+    details.push(letter+' '+(!child?'—':child.lit==null?'待同步':child.lit+'盞'));
+   }
   }
-  svg('circle',{cx:x,cy:418,r:48,fill:'#dedfdf'});
-  svg('text',{x,y:418,'dominant-baseline':'central','text-anchor':'middle','font-size':m?Math.min(36,85/Array.from(name).length):74,'font-weight':900,fill:'#e60b0b'}).textContent=name;
+  wheel(x,expanded?408:418,expanded ? 0.92 : 1,name,m,n>=10);
   const desc=m?(n==null?'尚未同步':n+' / 10 盞'):'點擊邀請';
   const label=document.createElement('div');label.textContent=(m?k+' '+name+'\n':'')+desc;labels.append(label);
-  const btn=recordEl('invite'+k);btn.setAttribute('aria-label',k+' '+name+' '+desc);
+  if(expanded){
+   const info=document.createElement('div');info.className='childCounts';info.textContent=details.join('\n');label.append(info);
+  }
+  btn.setAttribute('aria-label',k+' '+name+' '+desc);
  });
+
 }
 function showChallenge(lit,rings){
  const name=originalContact.name.trim()||'問卷者';
@@ -6990,8 +7031,8 @@ function showChallenge(lit,rings){
 function scheduleLamps(){clearTimeout(lampTimer);lampTimer=setTimeout(syncLamps,250)}
 async function lampAPI(fields){
  if(!sessionToken&&!await syncSettings()||isShopBlocked())throw Error();
- try{return await requestCloud({action:'lamps',...fields})}
- catch(e){if(!e.expired)throw e;sessionToken='';if(!await syncSettings())throw e;return requestCloud({action:'lamps',...fields})}
+ try{return await requestCloud({action:'lamps',tree:true,...fields})}
+ catch(e){if(!e.expired)throw e;sessionToken='';if(!await syncSettings())throw e;return requestCloud({action:'lamps',tree:true,...fields})}
 }
 async function syncLamps(){
  if(lampBusy){lampAgain=true;return}
@@ -7003,7 +7044,7 @@ async function syncLamps(){
   const upload=!recordStorageBlocked&&snapshot!==previous&&(rows.length||previous);
   const codes=eligible?team.filter(Boolean).map(m=>m.code):[];
   if(!upload&&!codes.length){notice('');return}
-  const {members}=await lampAPI({codes,progress:upload?progress:undefined});
+  const {members}=await lampAPI({codes,slots:codes.length?team.flatMap((m,i)=>m?[i]:[]):undefined,progress:upload?progress:undefined});
   if(upload)localStorage.setItem(sentKey,snapshot);
   if(codes.length){
    saveTeam(teamData(team.map(m=>{
