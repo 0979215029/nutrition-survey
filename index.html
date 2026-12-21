@@ -120,6 +120,14 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 #tenChallenge .tenPrize{margin-top:13px;background:#fff6cf;color:#664600;border-radius:10px;padding:9px 4px;font-size:16px;font-weight:bold}
 #tenChallenge .tenPrize strong{display:block;font-size:22px}
 #tenChallenge .tenCalc{margin-top:7px;font-size:14px;color:#53645a}
+</style><style>
+#inviteBox{width:min(90vw,380px);box-sizing:border-box;margin:auto;padding:24px;border:0;border-radius:20px;color:#173b2e;background:white;text-align:left}
+#inviteBox::backdrop{background:#0008}
+#inviteBox label{font:bold 20px/1.5 sans-serif}
+#inviteBox input{display:block;box-sizing:border-box;width:100%;margin:16px 0 22px;padding:12px;font-size:18px;border:1px solid #638d7b;border-radius:9px}
+#inviteBox div{display:flex;justify-content:flex-end;gap:12px}
+#inviteBox button{width:auto;font-size:17px;padding:10px 22px;margin:0;background:#156746;color:white;border-radius:10px}
+#inviteBox button[type=button]{color:#205c46;background:#edf4f1}
 </style></head>
 <body>
 <div style="max-width:850px;margin:auto;padding:10px 16px;font-size:12px;line-height:1.6">
@@ -7009,21 +7017,36 @@ async function syncLamps(){
  finally{lampBusy=false;if(lampAgain){lampAgain=false;scheduleLamps()}}
 }
 let inviting=false;
+function inviteDialog(title,value=null,confirmChange=false){
+ return new Promise(resolve=>{
+  const box=document.createElement('dialog');
+  box.id='inviteBox';box.setAttribute('aria-labelledby','inviteTitle');
+  box.innerHTML='<form method="dialog"><label id="inviteTitle" for="inviteCode"></label><input id="inviteCode" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><div><button type="button">取消</button><button type="submit" value="ok">確定</button></div></form>';
+  box.querySelector('label').textContent=title;
+  const field=box.querySelector('input'),cancel=box.querySelector('button');
+  if(value===null)field.remove();else{field.value=value;field.autofocus=true}
+  if(value===null&&!confirmChange)cancel.remove();
+  cancel.onclick=()=>box.close();
+  box.onclose=()=>{box.remove();resolve(box.returnValue==='ok'?(value===null?true:field.value):null)};
+  document.body.append(box);box.showModal();
+  if(value!==null)field.select();
+ });
+}
 async function invite(i){
  if(!eligible||inviting)return;
- const input=prompt('請輸入'+ 'ABC'[i] +'的分享碼',team[i]?.code||'');
+ const input=await inviteDialog('請輸入'+ 'ABC'[i] +'的分享碼',team[i]?.code||'');
  if(input===null)return;
  const code=input.trim().toUpperCase();
- if(!codeOK(code))return alert(code===originalShop?'請輸入其他問卷者的分享碼':'請確認分享碼是否正確。');
- if(team.some((m,j)=>j!==i&&m?.code===code))return alert('這位會員已在名單中。');
+ if(!codeOK(code))return inviteDialog(code===originalShop?'請輸入其他問卷者的分享碼':'請確認分享碼是否正確。');
+ if(team.some((m,j)=>j!==i&&m?.code===code))return inviteDialog('這位會員已在名單中。');
  inviting=true;notice('正在查詢管理中心…');
  try{
   const {members:[m]}=await lampAPI({codes:[code]});
-  if(!m)return alert('查無可用的問卷者，請確認分享碼。');
-  if(team[i]&&team[i].code!==code&&!confirm('將'+team[i].name+'更換為'+m.name+'？'))return;
+  if(!m)return inviteDialog('查無可用的問卷者，請確認分享碼。');
+  if(team[i]&&team[i].code!==code&&!await inviteDialog('將'+team[i].name+'更換為'+m.name+'？',null,true))return;
   const next=team.slice();next[i]={code,...m};
   saveTeam(teamData(next));paintTeam();
- }catch{alert('查詢或儲存失敗，請確認網路及瀏覽器儲存空間。')}
+ }catch{await inviteDialog('查詢或儲存失敗，請確認網路及瀏覽器儲存空間。')}
  finally{inviting=false;notice('');scheduleLamps()}
 }
 for(const [i,k] of Array.from('ABC').entries()){
