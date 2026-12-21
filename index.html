@@ -140,10 +140,10 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
   <button type="button" id="pcardStatsRefresh">重新整理統計</button></div>
 </div>
 <h3>飲食評估記錄</h3><p id="recordCount" aria-live="polite">共評估 0 人，購買 0 人，加入 0 人</p>
-<div id="tenChallenge">
+<div id="tenChallenge"><div id="firstStage">
 <div class="tenTitle">長客點燈挑戰賽</div>
 <div id="tenProgress" aria-live="polite"></div>
-<div id="tenWheel" aria-hidden="true"><div class="tenMe">我</div>
+<div id="tenWheel" aria-hidden="true"><div class="tenMe"></div>
 <span id="tenSlot0" class="tenDot" style="left:50.000%;top:11.000%"></span>
 <span id="tenSlot1" class="tenDot" style="left:72.924%;top:18.448%"></span>
 <span id="tenSlot2" class="tenDot" style="left:87.091%;top:37.948%"></span>
@@ -162,8 +162,41 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 <div class="tenCalc" id="tenSummary"></div>
 <div class="tenPrize">點亮 10 盞黃燈，挑戰<strong>每月加薪 5,000 元</strong></div>
 <div class="tenCalc">試算　55,000 × 9% ＝ 4,950 元</div>
+</div><style>
+#tenWheel .tenMe{font-size:clamp(17px,7vw,30px);overflow-wrap:anywhere;line-height:1.12;overflow:hidden}
+#teamStage{container-type:inline-size}
+#teamTree{position:relative;width:100%;margin:14px auto 0}
+#teamTree svg{display:block;width:100%;height:auto}
+#teamTree button{position:absolute;top:55%;height:45%;width:32%;padding:0;border:none;background:transparent;box-shadow:none;transform:none;border-radius:50%;margin:0}
+#teamTree button:focus-visible{outline:3px solid #24684e}
+#teamLabels{display:grid;grid-template-columns:repeat(3,1fr);font-size:clamp(13px,4.6cqw,18px);line-height:1.45;font-weight:bold;color:#276345}
+#teamLabels div{white-space:pre-line;overflow-wrap:anywhere}
+#teamStage .teamCopy{background:#fff5c9;color:#664600;text-align:left;padding:12px;margin-top:16px;border-radius:12px;font-weight:700;line-height:1.7;white-space:normal;text-decoration:none}
+#teamStage .teamCopy strong{color:#a43813}
+#teamStatus{font-size:14px;color:#54675e}
+#teamStage .tenTitle{font-size:clamp(17px,6cqw,23px);color:#1d6343}
+</style>
+<div id="teamStage" hidden>
+<div class="tenTitle">恭喜完成10位長客的點燈比賽，月收入5仟元以上。</div>
+<div>請點邀請長客會員3位，一起來參加比賽</div>
+<div id="teamTree">
+<svg viewBox="0 0 600 514" aria-hidden="true">
+<defs>
+<radialGradient id="gold"><stop stop-color="#ffff73"/><stop offset=".72" stop-color="#ffef00"/><stop offset="1" stop-color="#ffc300"/></radialGradient>
+<radialGradient id="light" cx=".35" cy=".3" r=".72"><stop stop-color="white"/><stop offset=".45" stop-color="#ffec30"/><stop offset="1" stop-color="#ffbb00"/></radialGradient>
+</defs>
+<path d="M100 332L300 96L500 332M300 96V332" fill="none" stroke="#ed1212" stroke-width="10"/>
+<circle cx="300" cy="121" r="115" fill="url(#gold)" stroke="#fff500" stroke-width="11"/>
+<path d="M207 91Q218 41 272 27Q232 50 207 91" fill="white"/>
+<text id="teamOwner" x="300" y="123" dominant-baseline="central" text-anchor="middle" font-weight="900" fill="#df0909"></text>
+<g id="teamWheels"></g>
+</svg>
 </div>
-<p style="line-height:1.6;white-space:normal;overflow-wrap:anywhere">完成10位長客，才能解鎖下一關：邀請3位長客會員，也完成長客點燈挑戰賽，你每月就可以加薪3萬到5萬元。</p>
+<div id="teamLabels"></div>
+<div class="teamCopy">5萬X4組&gt;20萬營業額，獎金15%，銅章加碼70%，就有<strong>每月3萬～5萬元</strong>的收入，並可解鎖進入百萬收入和免費國外旅遊哦～</div>
+</div>
+<div role="status" id="teamStatus"></div></div>
+<p id="nextHint" style="line-height:1.6;white-space:normal;overflow-wrap:anywhere">完成10位長客，才能解鎖下一關：邀請3位長客會員，也完成長客點燈挑戰賽，你每月就可以加薪3萬到5萬元。</p>
 <div class="actions"><button type="button" id="exportRecords">匯出備份</button><button type="button" class="secondary" id="importRecords">匯入還原</button><input id="recordBackupFile" type="file" accept=".json,application/json" hidden></div>
 <p><small>成功產生評估圖後自動記錄；同名稱更新日期，保留產品、會員、長客與備註。資料保存在此手機的同一個瀏覽器，請定期匯出備份。</small></p>
 <h3>評估對象明細</h3>
@@ -6898,11 +6931,113 @@ function confirmDeleteAssessmentRecord(row){
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  actions.append(yes,no);dialog.append(title,name,actions);document.body.append(dialog);dialog.showModal();no.focus();
 }
+const teamKey='lampTeam.v1.'+originalShop, sentKey=teamKey+'.sent';
+const codeOK=c=>typeof c==='string'&&/^(?:[A-F0-9]{8}|[A-F0-9]{32})$/.test(c)&&c!==originalShop;
+function teamData(rows){
+ const used=new Set();
+ return [0,1,2].map(i=>{
+  const m=rows?.[i];if(!codeOK(m?.code)||used.has(m.code))return null;
+  used.add(m.code);
+  return {code:m.code,name:String(m.name||'').slice(0,60),lit:Number.isInteger(m.lit)?m.lit:null,rings:Number.isInteger(m.rings)?m.rings:0};
+ });
+}
+let team=teamData(),eligible=false,lampTimer,lampBusy=false,lampAgain=false;
+try{team=teamData(JSON.parse(localStorage.getItem(teamKey)))}catch{}
+const notice=t=>recordEl('teamStatus').textContent=t;
+function saveTeam(next){
+ localStorage.setItem(teamKey,JSON.stringify(next));team=next;
+}
+function paintTeam(){
+ const wheels=recordEl('teamWheels'),labels=recordEl('teamLabels');
+ wheels.replaceChildren();labels.replaceChildren();
+ function svg(tag,attrs){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+  wheels.append(el);return el;
+ }
+ team.forEach((m,i)=>{
+  const x=100+i*200,k='ABC'[i],name=m?.name||k,n=m?.lit;
+  for(let j=0;j<10;j++){
+   let a=j*Math.PI/5;
+   svg('circle',{cx:x+76*Math.sin(a),cy:418-76*Math.cos(a),r:17,fill:j<n?'url(#light)':'#cbcdcc',stroke:j<n?'#eab900':n!=null&&j<n+m.rings?'#ffca00':'white','stroke-width':j>=n&&n!=null&&j<n+m.rings?6:2});
+  }
+  svg('circle',{cx:x,cy:418,r:48,fill:'#dedfdf'});
+  svg('text',{x,y:418,'dominant-baseline':'central','text-anchor':'middle','font-size':m?Math.min(36,85/Array.from(name).length):74,'font-weight':900,fill:'#e60b0b'}).textContent=name;
+  const desc=m?(n==null?'尚未同步':n+' / 10 盞'):'點擊邀請';
+  const label=document.createElement('div');label.textContent=(m?k+' '+name+'\n':'')+desc;labels.append(label);
+  const btn=recordEl('invite'+k);btn.setAttribute('aria-label',k+' '+name+' '+desc);
+ });
+}
+function showChallenge(lit,rings){
+ const name=originalContact.name.trim()||'問卷者';
+ const center=document.querySelector('#tenWheel .tenMe');
+ center.textContent=name;center.style.fontSize='min(30px,'+(34/Math.max(2,Array.from(name).length))+'vw,'+(104/Array.from(name).length)+'px)';
+ recordEl('teamOwner').textContent=name;
+ recordEl('teamOwner').setAttribute('font-size',Math.min(140,194/Array.from(name).length));
+ eligible=lit>=10;
+ recordEl('firstStage').hidden=eligible;recordEl('nextHint').hidden=eligible;recordEl('teamStage').hidden=!eligible;
+ if(eligible)paintTeam();
+ scheduleLamps();
+}
+function scheduleLamps(){clearTimeout(lampTimer);lampTimer=setTimeout(syncLamps,250)}
+async function lampAPI(fields){
+ if(!sessionToken&&!await syncSettings()||isShopBlocked())throw Error();
+ try{return await requestCloud({action:'lamps',...fields})}
+ catch(e){if(!e.expired)throw e;sessionToken='';if(!await syncSettings())throw e;return requestCloud({action:'lamps',...fields})}
+}
+async function syncLamps(){
+ if(lampBusy){lampAgain=true;return}
+ lampBusy=true;
+ try{
+  const rows=assessmentRecords,lit=rows.filter(r=>r.joined&&r.regular).length;
+  const progress={lit,rings:rows.filter(r=>r.joined||r.ordered).length-lit},snapshot=JSON.stringify(progress);
+  const previous=localStorage.getItem(sentKey);
+  const upload=!recordStorageBlocked&&snapshot!==previous&&(rows.length||previous);
+  const codes=eligible?team.filter(Boolean).map(m=>m.code):[];
+  if(!upload&&!codes.length){notice('');return}
+  const {members}=await lampAPI({codes,progress:upload?progress:undefined});
+  if(upload)localStorage.setItem(sentKey,snapshot);
+  if(codes.length){
+   saveTeam(teamData(team.map(m=>{
+    const j=m?codes.indexOf(m.code):-1;
+    return j<0?m:{code:m.code,...(members[j]||{name:'無法查詢'})};
+   })));
+   paintTeam();
+  }
+  notice('');
+ }catch{notice('點燈尚未同步，連線後會重試。已儲存的進度可能不是最新資料。')}
+ finally{lampBusy=false;if(lampAgain){lampAgain=false;scheduleLamps()}}
+}
+let inviting=false;
+async function invite(i){
+ if(!eligible||inviting)return;
+ const input=prompt('請輸入'+ 'ABC'[i] +'的分享碼',team[i]?.code||'');
+ if(input===null)return;
+ const code=input.trim().toUpperCase();
+ if(!codeOK(code))return alert(code===originalShop?'請輸入其他問卷者的分享碼':'請確認分享碼是否正確。');
+ if(team.some((m,j)=>j!==i&&m?.code===code))return alert('這位會員已在名單中。');
+ inviting=true;notice('正在查詢管理中心…');
+ try{
+  const {members:[m]}=await lampAPI({codes:[code]});
+  if(!m)return alert('查無可用的問卷者，請確認分享碼。');
+  if(team[i]&&team[i].code!==code&&!confirm('將'+team[i].name+'更換為'+m.name+'？'))return;
+  const next=team.slice();next[i]={code,...m};
+  saveTeam(teamData(next));paintTeam();
+ }catch{alert('查詢或儲存失敗，請確認網路及瀏覽器儲存空間。')}
+ finally{inviting=false;notice('');scheduleLamps()}
+}
+for(const [i,k] of Array.from('ABC').entries()){
+ const b=document.createElement('button');b.id='invite'+k;b.type='button';b.style.left=(i*100/3+0.66)+'%';b.onclick=()=>invite(i);recordEl('teamTree').append(b);
+}
+window.addEventListener('online',scheduleLamps);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleLamps()});
+setInterval(()=>{if(!document.hidden&&!recordEl('portalRecords').hidden)scheduleLamps()},30000);
+
 function updateTenChallenge(){
  const level=r=>r.joined && r.regular ? 2 : r.ordered || r.joined ? 1 : 0;
  const levels=assessmentRecords.map(level);
  const lit=levels.filter(n=>n===2).length;
- const rings=levels.filter(n=>n===1).length;
+ const rings=levels.filter(n=>n===1).length;showChallenge(lit,rings);
  // Keep each person's slot until more than ten people need to share the chart.
  if(levels.length>10)levels.sort((a,b)=>b-a);
  for(let i=0;i<10;i++){
@@ -6958,7 +7093,7 @@ function renderAssessmentRecords(){
 try{const raw=localStorage.getItem(assessmentRecordKey);if(raw!==null)assessmentRecords=validateRecordData(JSON.parse(raw));}
 catch(e){recordStorageBlocked=true;recordMessage('原有記錄無法讀取，暫未覆寫。請重新開啟或匯入有效備份。',true);}
 recordEl('exportRecords').addEventListener('click',()=>{
- const backup={format:'nutrition-assessment-records',version:1,exportedAt:new Date().toISOString(),records:assessmentRecords};
+ const backup={format:'nutrition-assessment-records',version:1,exportedAt:new Date().toISOString(),records:assessmentRecords,teamShop:originalShop,team};
  const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='評估記錄備份_'+recordToday()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
  recordMessage('已啟動備份下載，請確認檔案已存入手機；若 LINE 無法下載，請改用一般瀏覽器開啟。');
@@ -6974,7 +7109,7 @@ recordEl('recordBackupFile').addEventListener('change',async event=>{
   if(!confirm('匯入 '+incoming.length+' 位記錄？同名稱的日期、產品、會員、長客與備註將以備份為準，其他現有記錄會保留。'))return;
   const merged=new Map(assessmentRecords.map(r=>[r.name,r]));incoming.forEach((r,i)=>{if(data.records[i].regular===undefined)r.regular=merged.get(r.name)?.regular??false;merged.set(r.name,r);});
   const next=validateRecordData([...merged.values()]);
-  localStorage.setItem(assessmentRecordKey,JSON.stringify(next));assessmentRecords=next;recordStorageBlocked=false;renderAssessmentRecords();recordMessage('已匯入還原 '+incoming.length+' 位，目前共 '+next.length+' 位。');
+  localStorage.setItem(assessmentRecordKey,JSON.stringify(next));assessmentRecords=next;recordStorageBlocked=false;if(data.teamShop===originalShop&&Array.isArray(data.team)){const restored=teamData(data.team);saveTeam(teamData(team.map((m,i)=>m||restored[i])))}renderAssessmentRecords();recordMessage('已匯入還原 '+incoming.length+' 位，目前共 '+next.length+' 位。');
  }catch(e){recordMessage('匯入失敗，現有記錄未變更。'+e.message,true);}
  finally{event.target.value='';}
 });
@@ -7184,7 +7319,7 @@ document.addEventListener('click', function(event){
   finally{busy=false;button.disabled=false;}
  }
  window.renderPcardStats=load;
- el('pcardStatsRefresh').addEventListener('click',()=>void load());
+ el('pcardStatsRefresh').addEventListener('click',()=>{scheduleLamps();void load()});
 })();
 </script>
 </body>
