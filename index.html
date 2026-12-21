@@ -100,6 +100,22 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 #recordList input[type=checkbox]{appearance:none;box-sizing:border-box;font:inherit;width:1em;height:1em;min-height:0;padding:0;margin:0;border:2px solid currentColor;color:#222;background:white;border-radius:50%;cursor:pointer}
 #recordList label.regularDisabled,#recordList input[type=checkbox]:disabled{color:#c8c8c8;opacity:1;cursor:default;-webkit-text-fill-color:#c8c8c8}
 #recordList input:checked{color:#237449;background:#237449;box-shadow:inset 0 0 0 2px white}
+
+#tenChallenge{box-sizing:border-box;background:#fff;border:1px solid #d4dfd5;border-radius:16px;margin:14px 0 18px;padding:16px 10px;color:#233e33;text-align:center;font-size:16px;line-height:1.55}
+#tenChallenge .tenTitle{font-size:21px;font-weight:800}
+#tenProgress{font-weight:700;color:#267345;font-size:17px}
+#tenWheel{width:min(94%,280px);aspect-ratio:1;position:relative;margin:10px auto 14px}
+#tenWheel .tenMe{display:grid;place-items:center;position:absolute;inset:28%;border-radius:50%;background:#e4e7e5;color:#727e78;font:bold clamp(36px,14vw,62px)/1 sans-serif}
+#tenChallenge .tenDot{display:inline-block;box-sizing:border-box;border-radius:50%;background:#e4e7e5;width:17.6%;aspect-ratio:1}
+#tenWheel .tenDot{position:absolute;transform:translate(-50%,-50%)}
+#tenChallenge .tenRing{box-shadow:inset 0 0 0 4px #ffce00}
+#tenChallenge .tenLit{background:radial-gradient(circle at 36% 30%,#fffde5 0%,#fff47a 20%,#ffdf00 56%,#ffb700 100%);box-shadow:inset 0 0 0 1px #efb500,0 0 12px #ffda008c}
+#tenChallenge .tenRules{display:grid;gap:5px;width:fit-content;max-width:100%;margin:auto;text-align:left}
+#tenChallenge .tenRules .tenDot{width:18px;vertical-align:-3px;margin-right:8px}
+#tenChallenge .tenRules .tenRing{box-shadow:inset 0 0 0 3px #ffce00}
+#tenChallenge .tenPrize{margin-top:13px;background:#fff6cf;color:#664600;border-radius:10px;padding:9px 4px;font-size:16px;font-weight:bold}
+#tenChallenge .tenPrize strong{display:block;font-size:22px}
+#tenChallenge .tenCalc{margin-top:7px;font-size:14px;color:#53645a}
 </style></head>
 <body class="portalHomeMode">
 <div style="max-width:850px;margin:auto;padding:10px 16px;font-size:12px;line-height:1.6">
@@ -120,6 +136,29 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
   <button type="button" id="pcardStatsRefresh">重新整理統計</button></div>
 </div>
 <h3>飲食評估記錄</h3><p id="recordCount" aria-live="polite">共評估 0 人，購買 0 人，加入 0 人</p>
+<div id="tenChallenge">
+<div class="tenTitle">長客點燈挑戰賽</div>
+<div id="tenProgress" aria-live="polite"></div>
+<div id="tenWheel" aria-hidden="true"><div class="tenMe">我</div>
+<span id="tenSlot0" class="tenDot" style="left:50.000%;top:11.000%"></span>
+<span id="tenSlot1" class="tenDot" style="left:72.924%;top:18.448%"></span>
+<span id="tenSlot2" class="tenDot" style="left:87.091%;top:37.948%"></span>
+<span id="tenSlot3" class="tenDot" style="left:87.091%;top:62.052%"></span>
+<span id="tenSlot4" class="tenDot" style="left:72.924%;top:81.552%"></span>
+<span id="tenSlot5" class="tenDot" style="left:50.000%;top:89.000%"></span>
+<span id="tenSlot6" class="tenDot" style="left:27.076%;top:81.552%"></span>
+<span id="tenSlot7" class="tenDot" style="left:12.909%;top:62.052%"></span>
+<span id="tenSlot8" class="tenDot" style="left:12.909%;top:37.948%"></span>
+<span id="tenSlot9" class="tenDot" style="left:27.076%;top:18.448%"></span>
+</div>
+<div class="tenRules">
+<div><span class="tenDot tenRing"></span>買產品或加入會員，獲得一個黃圈。</div>
+<div><span class="tenDot tenLit"></span>會員訂長客計畫，黃圈變成黃燈。</div>
+</div>
+<div class="tenCalc" id="tenSummary"></div>
+<div class="tenPrize">點亮 10 盞黃燈，挑戰<strong>每月加薪 5,000 元</strong></div>
+<div class="tenCalc">試算　55,000 × 9% ＝ 4,950 元</div>
+</div>
 <div class="actions"><button type="button" id="exportRecords">匯出備份</button><button type="button" class="secondary" id="importRecords">匯入還原</button><input id="recordBackupFile" type="file" accept=".json,application/json" hidden></div>
 <p><small>成功產生評估圖後自動記錄；同名稱更新日期，保留產品、會員、長客與備註。資料保存在此手機的同一個瀏覽器，請定期匯出備份。</small></p>
 <h3>評估對象明細</h3>
@@ -6851,7 +6890,22 @@ function confirmDeleteAssessmentRecord(row){
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  actions.append(yes,no);dialog.append(title,name,actions);document.body.append(dialog);dialog.showModal();no.focus();
 }
+function updateTenChallenge(){
+ const level=r=>r.joined && r.regular ? 2 : r.ordered || r.joined ? 1 : 0;
+ const levels=assessmentRecords.map(level);
+ const lit=levels.filter(n=>n===2).length;
+ const rings=levels.filter(n=>n===1).length;
+ // Keep each person's slot until more than ten people need to share the chart.
+ if(levels.length>10)levels.sort((a,b)=>b-a);
+ for(let i=0;i<10;i++){
+  recordEl('tenSlot'+i).className=['tenDot','tenDot tenRing','tenDot tenLit'][levels[i]||0];
+ }
+ const shown=Math.min(10,lit);
+ recordEl('tenProgress').textContent=(shown===10?'已達標！':'')+'已點亮 '+shown+' / 10 盞'+(shown<10?'，還差 '+(10-shown)+' 盞':'');
+ recordEl('tenSummary').textContent='每人限一圈，黃圈 '+rings+' 人，長客 '+lit+' 人。'+(levels.length>10?'圖中優先顯示長客，再顯示黃圈。':'');
+}
 function updateAssessmentRecordCount(){
+ updateTenChallenge();
  recordEl('recordCount').textContent='共評估 '+assessmentRecords.length+' 人，購買 '+assessmentRecords.filter(row=>row.ordered).length+' 人，加入 '+assessmentRecords.filter(row=>row.joined).length+' 人';
 }
 function renderAssessmentRecords(){
