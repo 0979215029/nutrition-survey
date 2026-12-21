@@ -86,7 +86,20 @@ html.lineInApp body.portalHomeMode #portalHome p{font-size:clamp(20px,5.6vw,23px
 html.lineInApp body.portalHomeMode #portalHome .portalBtn{font-size:clamp(24px,7.3vw,30px)!important}
 html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size:clamp(24px,7.3vw,30px)!important}
 </style>
-</head>
+<style>
+#recordList{container-type:inline-size;background:white}
+#recordStatus:empty{display:none}
+#recordList .recordCard{display:grid;grid-template-columns:auto fit-content(38%) minmax(0,1fr) 30px;align-items:baseline;column-gap:.4em;color:#111;font:bold 18px/1.4 sans-serif;font-size:min(6cqi,23px);border:0;border-bottom:1px solid #d7dfda;border-radius:0;margin:0;padding:9px 4px}
+#recordList h3{font:inherit;margin:0}
+#recordList .noteField{display:flex;align-items:baseline;min-width:0;gap:3px}
+#recordList textarea{width:100%;min-width:0;min-height:0;height:1.5em;box-sizing:border-box;font:400 16px/1.4 sans-serif;color:#222;border:0;background:transparent;padding:0;margin:0;resize:none;field-sizing:content}
+#recordList textarea:focus{height:4.4em;background:#f4faf5;outline:1px solid #288351}
+#recordList button{background:none;color:#a64238;border:none;padding:0;margin:0;width:30px;min-width:0;height:32px;font:22px/1 sans-serif;box-shadow:none}
+#recordList .recordChecks{grid-column:2/-1;display:flex;align-items:center;justify-content:space-between;gap:0;white-space:nowrap;font-size:15px;font-size:min(5.45cqi,21px);max-width:390px}
+#recordList label{display:flex;align-items:center;font:inherit;gap:.12em;padding:0;margin:0;min-height:38px;cursor:pointer}
+#recordList input[type=checkbox]{appearance:none;box-sizing:border-box;font:inherit;width:1em;height:1em;min-height:0;padding:0;margin:0;border:2px solid currentColor;color:#222;background:white;border-radius:50%;cursor:pointer}
+#recordList input:checked{color:#237449;background:#237449;box-shadow:inset 0 0 0 2px white}
+</style></head>
 <body class="portalHomeMode">
 <div style="max-width:850px;margin:auto;padding:10px 16px;font-size:12px;line-height:1.6">
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span id="localContact">正在讀取問卷資料…</span></div>
@@ -107,7 +120,7 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 </div>
 <h3>飲食評估記錄</h3><p id="recordCount" aria-live="polite">共評估 0 人，購買 0 人，加入 0 人</p>
 <div class="actions"><button type="button" id="exportRecords">匯出備份</button><button type="button" class="secondary" id="importRecords">匯入還原</button><input id="recordBackupFile" type="file" accept=".json,application/json" hidden></div>
-<p><small>成功產生評估圖後自動記錄；同名稱更新日期，保留訂貨、加入與備註。資料保存在此手機的同一個瀏覽器，請定期匯出備份。</small></p>
+<p><small>成功產生評估圖後自動記錄；同名稱更新日期，保留產品、會員、長客與備註。資料保存在此手機的同一個瀏覽器，請定期匯出備份。</small></p>
 <h3>評估對象明細</h3>
 <p id="recordStatus" role="status" aria-live="polite"></p><div id="recordList"></div>
 </section>
@@ -6803,9 +6816,9 @@ function validateRecordData(rows){
  if(!Array.isArray(rows)||rows.length>20000)throw new Error('記錄格式不正確');
  const seen=new Set();
  return rows.map(r=>{
-  if(!r||typeof r.name!=='string'||!r.name.trim()||typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date||typeof r.ordered!=='boolean'||typeof r.joined!=='boolean'||typeof r.notes!=='string')throw new Error('記錄欄位不正確');
+  if(!r||typeof r.name!=='string'||!r.name.trim()||typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date||typeof r.ordered!=='boolean'||typeof r.joined!=='boolean'||(r.regular!==undefined&&typeof r.regular!=='boolean')||typeof r.notes!=='string')throw new Error('記錄欄位不正確');
   const name=r.name.trim();if(seen.has(name))throw new Error('備份含重複名稱');seen.add(name);
-  return {name,date:r.date,ordered:r.ordered,joined:r.joined,notes:r.notes};
+  return {name,date:r.date,ordered:r.ordered,joined:r.joined,regular:r.regular??false,notes:r.notes};
  });
 }
 function persistAssessmentRecords(){
@@ -6817,7 +6830,7 @@ function recordToday(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'As
 function saveAssessmentRecord(name){
  name=name.trim();if(!name)return false;
  let row=assessmentRecords.find(r=>r.name===name);
- if(row)row.date=recordToday();else assessmentRecords.push({name,date:recordToday(),ordered:false,joined:false,notes:''});
+ if(row)row.date=recordToday();else assessmentRecords.push({name,date:recordToday(),ordered:false,joined:false,regular:false,notes:''});
  const saved=persistAssessmentRecords();renderAssessmentRecords();return saved;
 }
 function confirmDeleteAssessmentRecord(row){
@@ -6844,13 +6857,26 @@ function renderAssessmentRecords(){
  updateAssessmentRecordCount();
  const list=recordEl('recordList');list.replaceChildren();
  if(!assessmentRecords.length){const p=document.createElement('p');p.textContent='尚無評估記錄。';list.append(p);return;}
- [...assessmentRecords].sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name,'zh-Hant')).forEach(row=>{
+ [...assessmentRecords].sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name,'zh-Hant')).forEach((row,index)=>{
   const card=document.createElement('article');card.className='recordCard';
-  const heading=document.createElement('h3');heading.textContent='名稱：'+row.name;
-  const date=document.createElement('div');date.className='recordDate';date.textContent='日期：'+row.date.replaceAll('-','/');
+  const num=document.createElement('span');num.textContent=index+1;
+  const heading=document.createElement('h3');heading.textContent=row.name;
+  const field=document.createElement('div');field.className='noteField';
+  const notes=document.createElement('textarea');notes.rows=1;notes.value=row.notes;
+  notes.setAttribute('aria-label',row.name+'的備註');
+  notes.addEventListener('input',()=>{row.notes=notes.value;persistAssessmentRecords();});
+  field.append('[',notes,']');
+  const remove=document.createElement('button');remove.type='button';remove.textContent='×';
+  remove.setAttribute('aria-label','刪除'+row.name);remove.addEventListener('click',()=>confirmDeleteAssessmentRecord(row));
   const checks=document.createElement('div');checks.className='recordChecks';
-  [['ordered','訂貨'],['joined','加入']].forEach(([key,title])=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=row[key];input.addEventListener('change',()=>{row[key]=input.checked;persistAssessmentRecords();updateAssessmentRecordCount();});label.append(input,document.createTextNode(title));checks.append(label);});
-  const label=document.createElement('label');label.textContent='備註';const notes=document.createElement('textarea');notes.value=row.notes;notes.placeholder='可在此輸入備註';notes.addEventListener('input',()=>{row.notes=notes.value;persistAssessmentRecords();});label.append(notes);const remove=document.createElement('button');remove.type='button';remove.textContent='刪除';remove.style.background='#b3261e';remove.addEventListener('click',()=>confirmDeleteAssessmentRecord(row));const actions=document.createElement('div');actions.className='actions';actions.append(remove);card.append(heading,date,checks,label,actions);list.append(card);
+  const date=document.createElement('time');date.dateTime=row.date;date.textContent=row.date.replaceAll('-','/');checks.append(date);
+  for(const [key,title] of [['ordered','產品'],['joined','會員'],['regular','長客']]){
+   const label=document.createElement('label'),input=document.createElement('input');
+   input.type='checkbox';input.checked=row[key];
+   input.addEventListener('change',()=>{row[key]=input.checked;persistAssessmentRecords();updateAssessmentRecordCount();});
+   label.append(input,title);checks.append(label);
+  }
+  card.append(num,heading,field,remove,checks);list.append(card);
  });
 }
 try{const raw=localStorage.getItem(assessmentRecordKey);if(raw!==null)assessmentRecords=validateRecordData(JSON.parse(raw));}
@@ -6869,8 +6895,8 @@ recordEl('recordBackupFile').addEventListener('change',async event=>{
   const data=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
   if(data.format!=='nutrition-assessment-records'||data.version!==1)throw new Error('不是支援的評估記錄備份');
   const incoming=validateRecordData(data.records);
-  if(!confirm('匯入 '+incoming.length+' 位記錄？同名稱的日期、訂貨、加入與備註將以備份為準，其他現有記錄會保留。'))return;
-  const merged=new Map(assessmentRecords.map(r=>[r.name,r]));incoming.forEach(r=>merged.set(r.name,r));
+  if(!confirm('匯入 '+incoming.length+' 位記錄？同名稱的日期、產品、會員、長客與備註將以備份為準，其他現有記錄會保留。'))return;
+  const merged=new Map(assessmentRecords.map(r=>[r.name,r]));incoming.forEach((r,i)=>{if(data.records[i].regular===undefined)r.regular=merged.get(r.name)?.regular??false;merged.set(r.name,r);});
   const next=validateRecordData([...merged.values()]);
   localStorage.setItem(assessmentRecordKey,JSON.stringify(next));assessmentRecords=next;recordStorageBlocked=false;renderAssessmentRecords();recordMessage('已匯入還原 '+incoming.length+' 位，目前共 '+next.length+' 位。');
  }catch(e){recordMessage('匯入失敗，現有記錄未變更。'+e.message,true);}
