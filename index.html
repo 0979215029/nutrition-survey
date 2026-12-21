@@ -6902,7 +6902,7 @@ function updateTenChallenge(){
  }
  const shown=Math.min(10,lit);
  recordEl('tenProgress').textContent=(shown===10?'已達標！':'')+'已點亮 '+shown+' / 10 盞'+(shown<10?'，還差 '+(10-shown)+' 盞':'');
- recordEl('tenSummary').textContent='每人限一圈，黃圈 '+rings+' 人，長客 '+lit+' 人。'+(levels.length>10?'圖中優先顯示長客，再顯示黃圈。':'');
+ recordEl('tenSummary').textContent='黃圈 '+rings+' 人，長客 '+lit+' 人。'+(levels.length>10?'圖中優先顯示長客，再顯示黃圈。':'');
 }
 function updateAssessmentRecordCount(){
  updateTenChallenge();
