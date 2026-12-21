@@ -53,6 +53,10 @@ body:not(.portalHomeMode):not(.customerMode) #cloudRetry,
 body:not(.portalHomeMode):not(.customerMode)>div:first-of-type details{display:none!important}
 body>div:first-of-type,#localContact{font-size:12px!important;line-height:1.4!important}
 .profile-choice-grid{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:18px}.profile-choice-grid label{flex:0 0 auto;justify-content:flex-start;white-space:nowrap}.workload-choice-grid{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:6px 0}.workload-choice-grid label{flex:0 0 auto;justify-content:flex-start;white-space:nowrap;margin:3px 0}.assessmentBottomBack{position:static!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important;z-index:auto!important;display:block;box-sizing:border-box;width:100%;margin:16px auto 0;padding:10px 18px 24px!important;background:transparent}
+.assessmentNav{box-sizing:border-box;max-width:1050px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:24px 16px 12px}
+.assessmentNav button{margin:0;min-width:0;min-height:48px;padding:12px 2px;font-size:clamp(16px,6vw,28px);line-height:1.35;font-weight:700;white-space:nowrap;color:#fff}
+.assessmentNav .portalBack{background:#555}
+.assessmentNav .assessmentScores{background:#1264aa}
 .assessmentBottomBack .portalBack{position:static!important;top:auto!important;bottom:auto!important;display:block;width:100%;margin:0}
 </style><style>
 #imageActions{padding:6px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:2px solid #287944;box-shadow:0 -3px 12px #0003}
@@ -117,12 +121,12 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 #tenChallenge .tenPrize strong{display:block;font-size:22px}
 #tenChallenge .tenCalc{margin-top:7px;font-size:14px;color:#53645a}
 </style></head>
-<body class="portalHomeMode">
+<body>
 <div style="max-width:850px;margin:auto;padding:10px 16px;font-size:12px;line-height:1.6">
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span id="localContact">正在讀取問卷資料…</span></div>
 <div id="syncState" role="status" hidden style="font-size:12px;color:#53645a">正在連接管理中心…</div>
 </div>
-<section id="portalHome"><h1>紐崔萊營養保健服務</h1><p>請選擇需要的功能</p><div class="portalGrid"><button type="button" class="portalBtn" onclick="portalOpen('assessment')">① 飲食評估</button><button type="button" class="portalBtn" onclick="portalOpen('products')">② 紐崔萊產品介紹</button><button type="button" class="portalBtn" onclick="portalOpen('therapy')">③ 食療與營養</button><button type="button" class="portalBtn" onclick="portalOpen('shopping')">④ 分享購物網址</button><button type="button" class="portalBtn" onclick="portalOpen('dietGuide')">⑤ 衛生署每日飲食建議<br>（健康餐說明）</button><button type="button" class="portalBtn" onclick="portalOpen('records')">⑥ 評估與電子名片記錄</button><button type="button" id="customerMenu" class="portalBtn" onclick="portalOpen('customers')" disabled>⑦ 客戶管理</button></div><a id="cloudAdmin" hidden href="https://hou-nutrition-cloud.flowytrout15.chatgpt.site/admin" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:5px;font-size:15px;color:#287944">管理中心</a></section>
+<section id="portalHome" hidden><h1>紐崔萊營養保健服務</h1><p>請選擇需要的功能</p><div class="portalGrid"><button type="button" class="portalBtn" onclick="portalOpen('assessment')">① 飲食評估</button><button type="button" class="portalBtn" onclick="portalOpen('products')">② 紐崔萊產品介紹</button><button type="button" class="portalBtn" onclick="portalOpen('therapy')">③ 食療與營養</button><button type="button" class="portalBtn" onclick="portalOpen('shopping')">④ 分享購物網址</button><button type="button" class="portalBtn" onclick="portalOpen('dietGuide')">⑤ 衛生署每日飲食建議<br>（健康餐說明）</button><button type="button" class="portalBtn" onclick="portalOpen('records')">⑥ 評估與電子名片記錄</button><button type="button" id="customerMenu" class="portalBtn" onclick="portalOpen('customers')" disabled>⑦ 客戶管理</button></div><a id="cloudAdmin" hidden href="https://hou-nutrition-cloud.flowytrout15.chatgpt.site/admin" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:5px;font-size:15px;color:#287944">管理中心</a></section>
 <section id="portalCustomers" hidden><div id="customerTop"><button type="button" onclick="portalOpen('home')">← 返回首頁</button><strong>⑦ 客戶管理</strong></div><p id="customerGate" role="status">正在確認使用權限…</p><iframe id="customerFrame" title="客戶管理" hidden></iframe></section><section id="portalRecords" class="portalPage" hidden>
 <button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button>
 <h2>評估與電子名片記錄</h2><div id="pcardStatsPanel" style="background:#fff;border:1px solid #cbd8c8;border-radius:12px;padding:14px;margin:18px 0">
@@ -159,13 +163,16 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 <div class="tenPrize">點亮 10 盞黃燈，挑戰<strong>每月加薪 5,000 元</strong></div>
 <div class="tenCalc">試算　55,000 × 9% ＝ 4,950 元</div>
 </div>
-<p style="line-height:1.6;white-space:normal;overflow-wrap:anywhere">完成10位長客，才能解鎖下一關：溝通3位加入長客完成比賽，你每月就可以加薪3萬到5萬元。</p>
+<p style="line-height:1.6;white-space:normal;overflow-wrap:anywhere">完成10位長客，才能解鎖下一關：邀請3位長客會員，也完成長客點燈挑戰賽，你每月就可以加薪3萬到5萬元。</p>
 <div class="actions"><button type="button" id="exportRecords">匯出備份</button><button type="button" class="secondary" id="importRecords">匯入還原</button><input id="recordBackupFile" type="file" accept=".json,application/json" hidden></div>
 <p><small>成功產生評估圖後自動記錄；同名稱更新日期，保留產品、會員、長客與備註。資料保存在此手機的同一個瀏覽器，請定期匯出備份。</small></p>
 <h3>評估對象明細</h3>
 <p id="recordStatus" role="status" aria-live="polite"></p><div id="recordList"></div>
 </section>
-<section id="portalAssessment" hidden><div class="portalPage"><button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button></div><main>
+<section id="portalAssessment"><nav class="assessmentNav" aria-label="飲食評估導覽">
+<button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button>
+<button class="assessmentScores" type="button" onclick="portalOpen('records')">查看成績 →</button>
+</nav><main>
 <h1>飲食金字塔｜一週飲食問卷</h1>
 <p>這是衛生署建議國人的飲食指南，透過每個人的體重、性別、年紀區分、工作狀況，與平時最常吃的三餐飲食做出的比較，檢視飲食金字塔並調整飲食，就可以遠離疾病的發生。請填寫過去一週，您三餐最常吃的食物，完成後可產生衛生署的國人建議飲食金字塔的比較圖表和建議，可以下載或截圖為圖檔。</p>
 <fieldset>
@@ -7146,7 +7153,7 @@ document.addEventListener('click', function(event){
  if(document.documentElement.classList.contains('lineInApp'))return;
  const root=document.getElementById('portalAssessment');
  if(!root)return;
- const items=[...root.querySelectorAll('*')].filter(el=>!el.closest('#resultSection')&&!el.matches('canvas,img,script,style'));
+ const items=[...root.querySelectorAll('*')].filter(el=>!el.closest('#resultSection,.assessmentNav')&&!el.matches('canvas,img,script,style'));
  const sizes=items.map(el=>parseFloat(getComputedStyle(el).fontSize)||16);
  items.forEach((el,i)=>el.style.setProperty('font-size',(sizes[i]*1.5)+'px','important'));
 })();
