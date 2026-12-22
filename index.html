@@ -188,8 +188,35 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 #teamStage .teamCopy strong{color:#a43813}
 #teamStatus{font-size:14px;color:#54675e}
 #teamStage .tenTitle{font-size:clamp(17px,6cqw,23px);color:#1d6343}
+#teamAward{background:#fff8d9;border:2px solid #e7bc31;border-radius:15px;padding:14px 10px;margin:4px 0 16px;color:#624800;text-align:center}
+#teamAward h3{color:#a04f00;font-size:clamp(21px,5.8cqw,27px);margin:0 0 7px}
+#teamAward p{margin:8px 0;line-height:1.6}
+#teamAwardNames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+#teamAwardNames button{min-width:0;padding:9px 3px;background:#fff;border:1px solid #cfac3a;color:#764a00;border-radius:9px;font-size:clamp(14px,4.3cqw,18px);line-height:1.35;white-space:normal;overflow-wrap:anywhere;box-shadow:none}
+#teamAwardNames button span{display:block;font-size:12px;color:#875700;margin-top:4px}
+#teamAwardNames button:disabled{background:#f3f3e9;border-color:#c6c9bb;color:#6b7564;opacity:1;cursor:default}
+#teamThird{margin-top:13px}
+#teamThirdGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#teamThird .branchCard{min-width:0;background:#fff;border:1px solid #e5dbb9;border-radius:12px;padding:10px 6px 8px}
+#teamThird .branchTitle{font-size:16px;font-weight:800;color:#a33915;overflow-wrap:anywhere;line-height:1.4}
+#teamThird .branchLines{display:block;width:100%;height:24px;margin:0 auto}
+#teamThird .branchChildren{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-items:start}
+#teamThird .childCell{min-width:0;text-align:center}
+#teamThird .childWheel{display:block;width:100%;max-width:120px;height:auto;margin:auto}
+#teamThird .childProgress{font-size:clamp(12px,3.5cqw,15px);color:#4c5e51;line-height:1.35;white-space:normal}
+#teamThird .childProgress.done{color:#946600;font-weight:800}
+#teamThird .thirdProgress{font-size:15px;color:#276345;font-weight:bold;margin:8px 0}
+#teamStage .awardNote{font-size:13px;font-weight:normal;line-height:1.5;color:#655844;margin:9px 0 0}
+@container (max-width:720px){#teamThirdGrid{grid-template-columns:1fr}#teamThird .branchCard{padding:10px 9px 8px}#teamThird .branchLines{max-width:360px}#teamThird .branchChildren{max-width:360px;margin:auto}}
+
 </style>
 <div id="teamStage" hidden>
+<div id="teamAward" hidden>
+ <h3>🎉 恭喜你完成獎銜點燈挑戰！</h3>
+ <p>目前完成的三組夥伴：</p>
+ <div id="teamAwardNames"></div>
+ <p>請點擊姓名，更換另外三位願意一起完成長客點燈挑戰的夥伴，朝更高收入與獎銜邁進！</p>
+</div>
 <div class="tenTitle">恭喜完成10位長客的點燈比賽，月收入5仟元以上。</div>
 <div class="tenTitle" id="bronzeTitle" hidden>恭喜完成銅章，<br>您目前收入每月有3萬到5萬元</div>
 <div id="teamIntro">請點邀請長客會員3位，一起來參加比賽</div>
@@ -207,8 +234,19 @@ html.lineInApp body.portalHomeMode #portalHome .portalBtn:nth-child(5){font-size
 </svg>
 </div>
 <div id="teamLabels"></div>
-<div class="teamCopy" id="platinumCopy" hidden>自動的生命力，協助完成a～i也完成長客點燈，您就符合白金資格，<strong>月收入5萬到10萬</strong>，還能符合每年一次的免費海外旅遊哦～～～</div>
-<div class="teamCopy">5萬X4組&gt;20萬營業額，獎金15%，銅章加碼70%，就有<strong>每月3萬～5萬元</strong>的收入，並可解鎖進入百萬收入和免費國外旅遊哦～</div>
+<div id="teamThird" hidden>
+ <div id="thirdProgress" class="thirdProgress"></div>
+ <div id="teamThirdGrid"></div>
+</div>
+<div class="teamCopy" id="platinumCopy" hidden>自動的生命力，協助 a～i 也完成長客點燈，朝白金資格與<strong>月收入5萬到10萬元</strong>的目標邁進，還有機會享有免費海外旅遊哦～～～</div>
+<div class="teamCopy" id="bronzeCopy">5萬X4組&gt;20萬營業額，獎金15%，銅章加碼70%，就有<strong>每月3萬～5萬元</strong>的收入，並可解鎖進入百萬收入和免費國外旅遊哦～</div>
+<div class="teamCopy" id="higherAwardCopy" hidden>
+ <div>完成三組白金是翡翠，目標<strong>月入15萬元以上</strong>。</div>
+ <div>完成6組白金是鑽石，目標<strong>年收入300萬元以上</strong>。</div>
+ <div>挑戰20組白金、皇冠大使，目標<strong>月收入1仟萬元以上</strong>。</div>
+ <div>以上還有機會享有每年1到3次的免費海外旅遊哦～</div>
+ <p class="awardNote">以上為挑戰目標，非保證收入、獎銜或旅遊資格；實際以官方獎勵制度、適用條件與個人業績為準。</p>
+</div>
 </div>
 <div role="status" id="teamStatus"></div></div>
 <p id="nextHint" style="line-height:1.6;white-space:normal;overflow-wrap:anywhere">完成10位長客，才能解鎖下一關：邀請3位長客會員，也完成長客點燈挑戰賽，你每月就可以加薪3萬到5萬元。</p>
@@ -6967,61 +7005,97 @@ const notice=t=>recordEl('teamStatus').textContent=t;
 function saveTeam(next){
  localStorage.setItem(teamKey,JSON.stringify(next));team=next;
 }
-function paintTeam(){
- const wheels=recordEl('teamWheels'),labels=recordEl('teamLabels');
- wheels.replaceChildren();labels.replaceChildren();
- function svg(tag,attrs){
-  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+// Keep the completed trio available until all three partners have been replaced.
+const completedTeamKey=teamKey+'.completed';
+function readCompletedTeam(value){
+ if(!Array.isArray(value)||value.length!==3||!value.every(m=>m&&codeOK(m.code)&&typeof m.name==='string')||new Set(value.map(m=>m.code)).size!==3)return null;
+ return value.map(m=>({code:m.code,name:m.name.slice(0,60)}));
+}
+let completedTeam=null;
+try{completedTeam=readCompletedTeam(JSON.parse(localStorage.getItem(completedTeamKey)||'null'))}catch{}
+function keepCompletedTeam(next){
+ completedTeam=next;
+ try{if(next)localStorage.setItem(completedTeamKey,JSON.stringify(next));else localStorage.removeItem(completedTeamKey)}catch{}
+}
+function teamComplete(m){return !!m&&m.lit>=10;}
+function childComplete(child){return !!child&&child.lit>=10;}
+function drawTeamWheel(parent,x,y,scale,name,m,solid=false,child=false){
+ const ns='http://www.w3.org/2000/svg';
+ const g=document.createElementNS(ns,'g');
+ g.setAttribute('transform','translate('+x+' '+y+') scale('+scale+')');parent.append(g);
+ const add=(tag,attrs)=>{
+  const el=document.createElementNS(ns,tag);
   for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
-  wheels.append(el);return el;
- }
- const bronze=team.every(m=>m?.lit>=10);
- const expanded=bronze||team.some(m=>m?.lit>=10&&m.children?.some(Boolean));
- const stage=recordEl('teamStage'),tree=recordEl('teamTree');
- tree.querySelector('svg').setAttribute('viewBox',expanded?'0 0 600 634':'0 0 600 514');
- stage.querySelector('.tenTitle').hidden=bronze;
- recordEl('bronzeTitle').hidden=!bronze;
- recordEl('teamIntro').hidden=expanded;
- stage.querySelector('.teamCopy:not(#platinumCopy)').hidden=expanded;
- recordEl('platinumCopy').hidden=!expanded;
- function wheel(x,y,scale,name,m,solid=false){
-  const g=svg('g',{transform:'translate('+x+' '+y+') scale('+scale+')'});
-  function add(tag,attrs){const el=svg(tag,attrs);g.append(el);return el}
-  const n=m?.lit;
-  if(solid){
-   add('circle',{r:75,fill:'url(#gold)',stroke:'#fff500','stroke-width':7});
-   add('path',{d:'M-62 -21Q-55 -54 -19 -62Q-45 -46 -62 -21',fill:'white'});
-  }else{
-   for(let j=0;j<10;j++){
-    const a=j*Math.PI/5,ring=n!=null&&j>=n&&j<n+m.rings;
-    add('circle',{cx:76*Math.sin(a),cy:-76*Math.cos(a),r:17,fill:j<n?'url(#light)':'#cbcdcc',stroke:j<n?'#eab900':ring?'#ffca00':'white','stroke-width':ring?6:2});
-   }
-   add('circle',{r:48,fill:'#dedfdf'});
+  g.append(el);return el;
+ };
+ const n=m?.lit??0,rings=m?.rings??0;
+ if(solid&&!child){
+  add('circle',{r:75,fill:'url(#gold)',stroke:'#fff500','stroke-width':7});
+  add('path',{d:'M-62 -21Q-55 -54 -19 -62Q-45 -46 -62 -21',fill:'white'});
+ }else{
+  for(let j=0;j<10;j++){
+   const a=j*Math.PI/5,ring=j>=n&&j<n+rings;
+   add('circle',{cx:76*Math.sin(a),cy:-76*Math.cos(a),r:17,fill:j<n?'url(#light)':'#cbcdcc',stroke:j<n?'#eab900':ring?'#ffca00':'white','stroke-width':ring?6:2});
   }
-  add('text',{x:0,y:0,'dominant-baseline':'central','text-anchor':'middle','font-size':Math.min(solid?96:74,(solid?118:85)/Array.from(name).length),'font-weight':900,fill:'#e60b0b'}).textContent=name;
+  add('circle',{r:48,fill:solid?'url(#gold)':'#dedfdf',stroke:solid?'#eab900':'none','stroke-width':solid?4:0});
  }
+ add('text',{x:0,y:0,'dominant-baseline':'central','text-anchor':'middle','font-size':Math.min(solid&&!child?96:74,(solid&&!child?118:85)/Math.max(1,Array.from(name).length)),'font-weight':900,fill:'#e60b0b'}).textContent=name;
+}
+function paintTeam(){
+ const wheels=recordEl('teamWheels'),labels=recordEl('teamLabels'),grid=recordEl('teamThirdGrid');
+ wheels.replaceChildren();labels.replaceChildren();grid.replaceChildren();
+ const bronze=team.every(teamComplete);
+ const expanded=bronze||team.some(m=>teamComplete(m)&&m.children?.some(Boolean));
+ const childCount=team.reduce((total,m)=>total+(teamComplete(m)?m.children.filter(childComplete).length:0),0);
+ const allNine=bronze&&childCount===9;
+ if(completedTeam&&completedTeam.every((m,i)=>team[i]&&team[i].code!==m.code))keepCompletedTeam(null);
+ if(allNine&&!completedTeam)keepCompletedTeam(team.map(m=>({code:m.code,name:m.name||'未提供姓名'})));
+ const award=recordEl('teamAward'),names=recordEl('teamAwardNames');
+ award.hidden=!completedTeam;
+ names.replaceChildren();
+ if(completedTeam)completedTeam.forEach((m,i)=>{
+  const b=document.createElement('button'),sub=document.createElement('span');
+  b.type='button';
+  b.textContent='ABC'[i]+' '+(m.name||'未提供姓名');
+  const changed=!!team[i]&&team[i].code!==m.code;
+  sub.textContent=changed?'已更換':'點擊更換';b.disabled=changed;
+  b.append(sub);b.onclick=()=>invite(i,true);names.append(b);
+ });
+ const stage=recordEl('teamStage');
+ stage.querySelector('.tenTitle').hidden=bronze||!!completedTeam;
+ recordEl('bronzeTitle').hidden=!bronze||!!completedTeam;
+ recordEl('teamIntro').hidden=expanded||!!completedTeam;
+ recordEl('teamThird').hidden=!expanded;
+ recordEl('bronzeCopy').hidden=expanded||!!completedTeam;
+ recordEl('platinumCopy').hidden=!expanded||!!completedTeam;
+ recordEl('higherAwardCopy').hidden=!completedTeam;
+ recordEl('thirdProgress').textContent='第三層長客點燈：'+childCount+' / 9 組完成';
  team.forEach((m,i)=>{
   const x=100+i*200,k='ABC'[i],name=m?.name||k,n=m?.lit;
-  const btn=recordEl('invite'+k);
-  btn.style.top=expanded?'50%':'55%';btn.style.height=expanded?'30%':'45%';
-  const details=[];
-  if(expanded){
-   for(let j=0;j<3;j++){
-    const cx=x+(j-1)*66,letter='abcdefghi'[3*i+j],child=n>=10?m.children?.[j]:null;
-    svg('line',{x1:x,y1:408,x2:cx,y2:573,stroke:'#ed1212','stroke-width':7});
-    wheel(cx,593,.34,letter,child);
-    details.push(letter+' '+(!child?'—':child.lit==null?'待同步':child.lit+'盞'));
-   }
-  }
-  wheel(x,expanded?408:418,expanded ? 0.92 : 1,name,m,n>=10);
+  drawTeamWheel(wheels,x,418,1,name,m,teamComplete(m));
   const desc=m?(n==null?'尚未同步':n+' / 10 盞'):'點擊邀請';
   const label=document.createElement('div');label.textContent=(m?k+' '+name+'\n':'')+desc;labels.append(label);
-  if(expanded){
-   const info=document.createElement('div');info.className='childCounts';info.textContent=details.join('\n');label.append(info);
+  const btn=recordEl('invite'+k);
+  btn.setAttribute('aria-label',k+' '+name+' '+desc+'，點擊更換或邀請');
+  if(!expanded)return;
+  const card=document.createElement('div');card.className='branchCard';
+  const heading=document.createElement('div');heading.className='branchTitle';heading.textContent=k+(m?.name?' '+m.name:'');
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('class','branchLines');svg.setAttribute('viewBox','0 0 300 25');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+  const path=document.createElementNS(ns,'path');path.setAttribute('d','M150 0V9 M50 24V9H250V24 M150 9V24');path.setAttribute('fill','none');path.setAttribute('stroke','#ed1212');path.setAttribute('stroke-width','3');path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);
+  const children=document.createElement('div');children.className='branchChildren';
+  for(let j=0;j<3;j++){
+   const letter='abcdefghi'[3*i+j],child=teamComplete(m)?m.children[j]:null;
+   const cell=document.createElement('div');cell.className='childCell';
+   const chart=document.createElementNS(ns,'svg');chart.setAttribute('class','childWheel');chart.setAttribute('viewBox','0 0 200 200');chart.setAttribute('aria-hidden','true');
+   drawTeamWheel(chart,100,100,1,letter,child,childComplete(child),true);
+   const progress=document.createElement('div');progress.className='childProgress'+(childComplete(child)?' done':'');
+   progress.textContent=!child?'尚未加入':child.lit==null?'待同步':childComplete(child)?'10 / 10 ✓':child.lit+' / 10';
+   cell.setAttribute('aria-label',letter+' '+progress.textContent);
+   cell.append(chart,progress);children.append(cell);
   }
-  btn.setAttribute('aria-label',k+' '+name+' '+desc);
+  card.append(heading,svg,children);grid.append(card);
  });
-
 }
 function showChallenge(lit,rings){
  const name=originalContact.name.trim()||'問卷者';
@@ -7079,17 +7153,19 @@ function inviteDialog(title,value=null,confirmChange=false){
   if(value!==null)field.select();
  });
 }
-async function invite(i){
+async function invite(i,requireReplacement=false){
  if(!eligible||inviting)return;
- const input=await inviteDialog('請輸入'+ 'ABC'[i] +'的分享碼',team[i]?.code||'');
- if(input===null)return;
- const code=input.trim().toUpperCase();
- if(!codeOK(code))return inviteDialog(code===originalShop?'請輸入其他問卷者的分享碼':'請確認分享碼是否正確。');
- if(team.some((m,j)=>j!==i&&m?.code===code))return inviteDialog('這位會員已在名單中。');
- inviting=true;notice('正在查詢管理中心…');
+ inviting=true;
  try{
+  const input=await inviteDialog('請輸入'+ 'ABC'[i] +(requireReplacement?'新夥伴的分享碼':'的分享碼'),requireReplacement?'':team[i]?.code||'');
+  if(input===null)return;
+  const code=input.trim().toUpperCase();
+  if(!codeOK(code))return await inviteDialog(code===originalShop?'請輸入其他問卷者的分享碼':'請確認分享碼是否正確。');
+  if(team.some((m,j)=>j!==i&&m?.code===code))return await inviteDialog('這位會員已在名單中。');
+  if(completedTeam?.some(m=>m.code===code)&&team[i]?.code!==code||requireReplacement&&completedTeam?.some(m=>m.code===code))return await inviteDialog('請選擇另外一位尚未完成這輪挑戰的夥伴。');
+  notice('正在查詢管理中心…');
   const {members:[m]}=await lampAPI({codes:[code]});
-  if(!m)return inviteDialog('查無可用的問卷者，請確認分享碼。');
+  if(!m)return await inviteDialog('查無可用的問卷者，請確認分享碼。');
   if(team[i]&&team[i].code!==code&&!await inviteDialog('將'+team[i].name+'更換為'+m.name+'？',null,true))return;
   const next=team.slice();next[i]={code,...m};
   saveTeam(teamData(next));paintTeam();
@@ -7163,7 +7239,7 @@ function renderAssessmentRecords(){
 try{const raw=localStorage.getItem(assessmentRecordKey);if(raw!==null)assessmentRecords=validateRecordData(JSON.parse(raw));}
 catch(e){recordStorageBlocked=true;recordMessage('原有記錄無法讀取，暫未覆寫。請重新開啟或匯入有效備份。',true);}
 recordEl('exportRecords').addEventListener('click',()=>{
- const backup={format:'nutrition-assessment-records',version:1,exportedAt:new Date().toISOString(),records:assessmentRecords,teamShop:originalShop,team};
+ const backup={format:'nutrition-assessment-records',version:1,exportedAt:new Date().toISOString(),records:assessmentRecords,teamShop:originalShop,team,completedTeam};
  const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='評估記錄備份_'+recordToday()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
  recordMessage('已啟動備份下載，請確認檔案已存入手機；若 LINE 無法下載，請改用一般瀏覽器開啟。');
@@ -7179,7 +7255,7 @@ recordEl('recordBackupFile').addEventListener('change',async event=>{
   if(!confirm('匯入 '+incoming.length+' 位記錄？同名稱的日期、產品、會員、長客與備註將以備份為準，其他現有記錄會保留。'))return;
   const merged=new Map(assessmentRecords.map(r=>[r.name,r]));incoming.forEach((r,i)=>{if(data.records[i].regular===undefined)r.regular=merged.get(r.name)?.regular??false;merged.set(r.name,r);});
   const next=validateRecordData([...merged.values()]);
-  localStorage.setItem(assessmentRecordKey,JSON.stringify(next));assessmentRecords=next;recordStorageBlocked=false;if(data.teamShop===originalShop&&Array.isArray(data.team)){const restored=teamData(data.team);saveTeam(teamData(team.map((m,i)=>m||restored[i])))}renderAssessmentRecords();recordMessage('已匯入還原 '+incoming.length+' 位，目前共 '+next.length+' 位。');
+  localStorage.setItem(assessmentRecordKey,JSON.stringify(next));assessmentRecords=next;recordStorageBlocked=false;if(data.teamShop===originalShop&&Array.isArray(data.team)){const restored=teamData(data.team);saveTeam(teamData(team.map((m,i)=>m||restored[i])));if(!completedTeam){const restoredCompleted=readCompletedTeam(data.completedTeam);if(restoredCompleted)keepCompletedTeam(restoredCompleted)}}renderAssessmentRecords();recordMessage('已匯入還原 '+incoming.length+' 位，目前共 '+next.length+' 位。');
  }catch(e){recordMessage('匯入失敗，現有記錄未變更。'+e.message,true);}
  finally{event.target.value='';}
 });
