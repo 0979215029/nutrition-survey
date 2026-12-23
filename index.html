@@ -169,7 +169,8 @@ html.programAccessBlocked body>:not(#programAccessOverlay),html.programAccessPen
 @media(max-height:500px){#shortcutOverlay{padding-top:12px}}
 html:not(.lineInApp) .shortcutBtn{font-size:20px;padding:9px 14px}
 html:not(.lineInApp) .shortcutHint{font-size:18px}
-#createShortcut{display:block;margin:0 auto 12px;width:fit-content;max-width:100%;box-sizing:border-box;line-height:1.35;cursor:pointer}
+#createShortcut[hidden]{display:none!important}
+#createShortcut{display:block;width:fit-content;max-width:100%;box-sizing:border-box;line-height:1.35;cursor:pointer}
 #shortcutOverlay{z-index:2147483645;box-sizing:border-box}
 #shortcutOverlay *{box-sizing:border-box}
 #cancelShortcut{margin:0;width:auto;box-shadow:none;cursor:pointer}
@@ -188,6 +189,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 </script>
 <div style="max-width:850px;margin:auto;padding:10px 16px;font-size:12px;line-height:1.6">
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span id="localContact">正在讀取問卷資料…</span></div>
+<button type="button" id="createShortcut" class="shortcutBtn">將購物網站在螢幕桌面放一個捷徑</button>
 <div id="syncState" role="status" hidden style="font-size:12px;color:#53645a">正在連接管理中心…</div>
 </div>
 <section id="portalHome" hidden><h1>紐崔萊營養保健服務</h1><p>請選擇需要的功能</p><div class="portalGrid"><button type="button" class="portalBtn" onclick="portalOpen('assessment')">① 飲食評估</button><button type="button" class="portalBtn" onclick="portalOpen('products')">② 紐崔萊產品介紹</button><button type="button" class="portalBtn" onclick="portalOpen('therapy')">③ 食療與營養</button><button type="button" class="portalBtn" onclick="portalOpen('shopping')">④ 分享購物網址</button><button type="button" class="portalBtn" onclick="portalOpen('dietGuide')">⑤ 衛生署每日飲食建議<br>（健康餐說明）</button><button type="button" class="portalBtn" onclick="portalOpen('records')">⑥ 評估與電子名片記錄</button><button type="button" id="customerMenu" class="portalBtn" onclick="portalOpen('customers')" disabled>⑦ 客戶管理</button></div><a id="cloudAdmin" hidden href="https://hou-nutrition-cloud.flowytrout15.chatgpt.site/admin" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:5px;font-size:15px;color:#287944">管理中心</a></section>
@@ -307,9 +309,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 <h3>評估對象明細</h3>
 <p id="recordStatus" role="status" aria-live="polite"></p><div id="recordList"></div>
 </section>
-<section id="portalAssessment">
-<button type="button" id="createShortcut" class="shortcutBtn">建立桌面捷徑</button>
-<nav class="assessmentNav" aria-label="飲食評估導覽">
+<section id="portalAssessment"><nav class="assessmentNav" aria-label="飲食評估導覽">
 <button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button>
 <button class="assessmentScores" type="button" onclick="portalOpen('records')">查看成績 →</button>
 <svg class="unlockArrow" viewBox="0 0 56 46" aria-hidden="true"><path d="M28 3 L53 22 H37 V43 H19 V22 H3 Z" fill="white" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>
@@ -7537,7 +7537,7 @@ document.addEventListener('click', function(event){
  if(document.documentElement.classList.contains('lineInApp'))return;
  const root=document.getElementById('portalAssessment');
  if(!root)return;
- const items=[...root.querySelectorAll('*')].filter(el=>!el.closest('#resultSection,.assessmentNav,#createShortcut')&&!el.matches('canvas,img,script,style'));
+ const items=[...root.querySelectorAll('*')].filter(el=>!el.closest('#resultSection,.assessmentNav')&&!el.matches('canvas,img,script,style'));
  const sizes=items.map(el=>parseFloat(getComputedStyle(el).fontSize)||16);
  items.forEach((el,i)=>el.style.setProperty('font-size',(sizes[i]*1.5)+'px','important'));
 })();
@@ -7588,6 +7588,14 @@ document.addEventListener('click', function(event){
 <script>
 (()=>{
 const createShortcutButton = document.getElementById('createShortcut');
+// Offer the shortcut only on the initial assessment screen until the first departure.
+const firstAssessment=document.getElementById('portalAssessment');
+const departure=new MutationObserver(()=>{
+  if(!firstAssessment.hidden)return;
+  createShortcutButton.hidden=true;
+  departure.disconnect();
+});
+departure.observe(firstAssessment,{attributes:true,attributeFilter:['hidden']});
 const shortcutHint = document.getElementById('shortcutHint');
 const shortcutOverlay = document.getElementById('shortcutOverlay');
 const cancelShortcutButton = document.getElementById('cancelShortcut');
@@ -7600,15 +7608,8 @@ if (isAppleMobile) {
   shortcutOverlay.setAttribute('aria-labelledby','appleSteps');
 }
 let shortcutScrollY = 0;
-const assessment = document.getElementById('portalAssessment');
-new MutationObserver(() => {
-  if (assessment.hidden && !shortcutOverlay.hidden) {
-    shortcutOverlay.hidden = true;
-    document.body.classList.remove('shortcutMode');
-  }
-}).observe(assessment,{attributes:true,attributeFilter:['hidden']});
 function showShortcutMode() {
-  if (assessment.hidden) return;
+  if(createShortcutButton.hidden || firstAssessment.hidden)return;
   shortcutScrollY = window.scrollY;
   document.body.classList.add('shortcutMode');
   shortcutOverlay.hidden = false;
