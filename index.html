@@ -6850,8 +6850,9 @@ function selectedOutputChoices(){
  if($('includeAssessmentDetails').checked)choices.push('details');
  return {images:choices};
 }
+const shareCaption='紐崔萊-安麗 數位版訂貨網址，點開後可以建立捷徑在手機桌面上很方便哦。';
 function shopShareText(url){
- return '紐崔萊營養品網路商城\n'+url+'\n\n400多種優質產品：\n左上≡是總目錄、中上👤是送貨進度、右上 🛒是結帳\n首次使用先免費註冊，以後只要手機號碼認證即可宅配、商店取貨、刷卡或貨到付款。\n\n★只有這連結網址能訂貨，請放記事本存好。\n♡ 找我加會員 另有折扣';
+ return url+'\n'+shareCaption;
 }
 function outputCanvasFor(choice){
  if(choice==='details')return canvas;
@@ -6942,16 +6943,59 @@ async function shareJpgToLine(){
   sharingJpg=false;button.disabled=false;
  }
 }
-// 商城分享：取目前商城連結，縮短後附上原有說明分享至 LINE。
+// 兩個商城分享按鈕共用 PCARD 連結與短網址。
+const cardLinks=new Map();
+function shortenCard(longUrl){
+  // Isolate the cross-origin JSONP callback from the card and its local storage.
+  return new Promise((resolve,reject)=>{
+    const endpoint=new URL('https://is.gd/create.php');
+    endpoint.search=new URLSearchParams({format:'json',callback:'receiveCard',url:longUrl}).toString();
+    const frame=document.createElement('iframe');
+    frame.hidden=true;
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.referrerPolicy='no-referrer';
+    function finish(value){
+      clearTimeout(timer);
+      window.removeEventListener('message',receive);
+      frame.remove();
+      if(typeof value==='string'&&/^https:\/\/is\.gd\/[A-Za-z0-9_]{5,30}$/.test(value))resolve(value);
+      else reject(new Error('無法建立短網址'));
+    }
+    function receive(e){if(e.source===frame.contentWindow)finish(e.data)}
+    const timer=setTimeout(()=>finish(null),12000);
+    window.addEventListener('message',receive);
+    frame.srcdoc='<meta name="referrer" content="no-referrer"><script>function receiveCard(data){parent.postMessage(data.shorturl||"", "*")}<\/script><script src="'+endpoint.href.replace(/&/g,'&amp;')+'" onerror="parent.postMessage(null, &quot;*&quot;)"><\/script>';
+    document.body.appendChild(frame);
+  });
+}
+let shopSharePending=false;
 async function shareShopToLine(){
- if(!await beforeOutput())return;
- const original=$('orderLink').href;
- let url=original;
+ if(shopSharePending||programAccessLocked())return;
+ const contact=effectiveContact();
+ const name=contact.name.trim(),phone=contact.phone.trim(),shop=contact.shop;
+ if(!name||name.length>60||!/^\+?[0-9() -]{6,30}$/.test(phone)||!/^(?:[A-F0-9]{8}|[A-F0-9]{32})$/.test(shop)){
+  alert('請確認問卷者姓名、電話及購物商城碼是否完整正確。');return;
+ }
+ const url=new URL('https://0979215029.github.io/pcard/');
+ url.search=new URLSearchParams({interviewer:name,phone,shop}).toString();
+ const buttons=[$('shareShopButton'),$('portalShareShopButton')];
+ const labels=buttons.map(btn=>btn.textContent);
+ shopSharePending=true;
+ buttons.forEach(btn=>{btn.disabled=true;btn.textContent='正在建立短網址…';});
  try{
-  const response=await fetch('https://is.gd/create.php?format=json&url='+encodeURIComponent(original),{signal:AbortSignal.timeout(4500)});
-  if(response.ok){const data=await response.json();if(data.shorturl && /^https:\/\//.test(data.shorturl))url=data.shorturl;}
- }catch(e){}
- window.location.href='https://line.me/R/msg/text/?'+encodeURIComponent(shopShareText(url));
+  await syncSettings();
+  if(programAccessLocked())return;
+  let short=cardLinks.get(url.href);
+  if(!short){
+   short=await shortenCard(url.href);
+   cardLinks.set(url.href,short);
+  }
+  if(!programAccessLocked())window.location.href='https://line.me/R/msg/text/?'+encodeURIComponent(shopShareText(short));
+ }catch{alert('is.gd 暫時無法建立短網址，請稍後再試。');}
+ finally{
+  buttons.forEach((btn,i)=>{btn.disabled=false;btn.textContent=labels[i];});
+  shopSharePending=false;
+ }
 }
 
 // 八、頁面初始化：網址預填、綁定按鈕及欄位變更事件。
