@@ -159,7 +159,23 @@ html.programAccessBlocked body>:not(#programAccessOverlay),html.programAccessPen
 #programAccessNotice .failureTitle{margin:0 0 7px;color:#d00000;font-size:clamp(30px,9vw,43px)!important;font-weight:900;line-height:1.2}
 #programAccessNotice .failureContact{margin:0;color:#000;font-size:clamp(17px,4.8vw,23px)!important;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
 #programAccessNotice.pending{border-top:1px solid #b7c3b9;border-radius:10px 10px 0 0;color:#355741;font-size:17px!important;font-weight:bold}
-</style></head>
+</style><style>
+.shortcutBtn{margin:5px 0 0;padding:7px 12px;border:0;border-radius:7px;background:linear-gradient(180deg,#fff176,#ffeb3b);color:#0d47a1;font-size:14px;font-weight:700;box-shadow:0 3px 0 #c6a700}.shortcutBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #c6a700}.shortcutBtn[hidden],.shortcutHint[hidden]{display:none}.shortcutHint{margin:7px 0 0;padding:8px 10px;border-radius:7px;background:#fff4cf;color:#563c00;font-size:14px;font-weight:700;line-height:1.45}
+.shortcutOverlay[hidden]{display:none}.shortcutOverlay{position:fixed;inset:0;z-index:1000;display:flex;justify-content:center;align-items:flex-start;padding:18vh 12px 20px;background:rgba(246,248,246,.86);backdrop-filter:grayscale(1) blur(1.5px);-webkit-backdrop-filter:grayscale(1) blur(1.5px);overscroll-behavior:contain;touch-action:none}.shortcutCard{width:min(100%,560px);padding:14px;border:1px solid #d9dfd6;border-radius:14px;background:#fff;box-shadow:0 12px 36px #18251b44;touch-action:auto}.shortcutActions{display:flex;align-items:center;gap:10px}.startShortcutLabel{flex:1;min-width:0;min-height:68px;padding:9px;border-radius:9px;background:#fff4cf;color:#563c00;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;font-size:20px;font-weight:800;line-height:1.2}.shortcutArrow{display:block;color:#1565c0;font-size:32px;font-weight:900;line-height:1}.shortcutActions button{flex:1;min-width:0;padding:12px 9px;border:0;border-radius:9px;font-size:18px;font-weight:800;line-height:1.2}.cancelShortcut{background:#eef1ed;color:#344139;border:1px solid #bdc8bd!important}.shortcutActions button:active{transform:translateY(2px)}.shortcutCard .shortcutHint{margin:12px 0 0;text-align:center;font-size:17px;line-height:1.5}.shortcutMode{overflow:hidden!important;overscroll-behavior:none!important;touch-action:none}
+#shortcutOverlay{overflow-y:auto;touch-action:pan-y}
+#appleSteps{padding-left:1.6em;text-align:left}
+#appleSteps li+li{margin-top:10px}
+#appleSteps svg{width:1.2em;height:1.2em;vertical-align:-.2em;color:#075dbd}
+@media(max-height:500px){#shortcutOverlay{padding-top:12px}}
+html:not(.lineInApp) .shortcutBtn{font-size:20px;padding:9px 14px}
+html:not(.lineInApp) .shortcutHint{font-size:18px}
+#createShortcut{display:block;width:fit-content;max-width:100%;box-sizing:border-box;line-height:1.35;cursor:pointer}
+#shortcutOverlay{z-index:2147483645;box-sizing:border-box}
+#shortcutOverlay *{box-sizing:border-box}
+#cancelShortcut{margin:0;width:auto;box-shadow:none;cursor:pointer}
+
+</style>
+</head>
 <body>
 <div id="programAccessOverlay" hidden aria-live="polite">
  <div id="programAccessNotice" role="status">
@@ -172,6 +188,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 </script>
 <div style="max-width:850px;margin:auto;padding:10px 16px;font-size:12px;line-height:1.6">
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span id="localContact">正在讀取問卷資料…</span></div>
+<button type="button" id="createShortcut" class="shortcutBtn">將購物網站在螢幕桌面放一個捷徑</button>
 <div id="syncState" role="status" hidden style="font-size:12px;color:#53645a">正在連接管理中心…</div>
 </div>
 <section id="portalHome" hidden><h1>紐崔萊營養保健服務</h1><p>請選擇需要的功能</p><div class="portalGrid"><button type="button" class="portalBtn" onclick="portalOpen('assessment')">① 飲食評估</button><button type="button" class="portalBtn" onclick="portalOpen('products')">② 紐崔萊產品介紹</button><button type="button" class="portalBtn" onclick="portalOpen('therapy')">③ 食療與營養</button><button type="button" class="portalBtn" onclick="portalOpen('shopping')">④ 分享購物網址</button><button type="button" class="portalBtn" onclick="portalOpen('dietGuide')">⑤ 衛生署每日飲食建議<br>（健康餐說明）</button><button type="button" class="portalBtn" onclick="portalOpen('records')">⑥ 評估與電子名片記錄</button><button type="button" id="customerMenu" class="portalBtn" onclick="portalOpen('customers')" disabled>⑦ 客戶管理</button></div><a id="cloudAdmin" hidden href="https://hou-nutrition-cloud.flowytrout15.chatgpt.site/admin" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:5px;font-size:15px;color:#287944">管理中心</a></section>
@@ -7551,6 +7568,78 @@ document.addEventListener('click', function(event){
  }
  window.renderPcardStats=load;
  el('pcardStatsRefresh').addEventListener('click',()=>{scheduleLamps();void load()});
+})();
+</script>
+<div id="shortcutOverlay" class="shortcutOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="shortcutHint">
+  <div class="shortcutCard">
+    <div class="shortcutActions">
+      <div class="startShortcutLabel"><span>建立捷徑</span><span class="shortcutArrow" aria-hidden="true">↓</span></div>
+      <button type="button" id="cancelShortcut" class="cancelShortcut">不裝捷徑</button>
+    </div>
+    <p id="shortcutHint" class="shortcutHint">請點右上角「⋮」→「安裝並建立捷徑」</p>
+    <ol id="appleSteps" class="shortcutHint" hidden>
+      <li>點網址列右邊的分享鍵 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9H4v13h16V9h-4M12 15V2M7 7l5-5 5 5"/></svg></li>
+      <li>往下滑，點<strong>「加入主畫面」</strong>（沒看到就點「更多」）</li>
+      <li>點右上角<strong>「加入」</strong></li>
+    </ol>
+  </div>
+</div>
+<script>
+(()=>{
+const createShortcutButton = document.getElementById('createShortcut');
+const shortcutHint = document.getElementById('shortcutHint');
+const shortcutOverlay = document.getElementById('shortcutOverlay');
+const cancelShortcutButton = document.getElementById('cancelShortcut');
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (/Macintosh|MacIntel/i.test(navigator.userAgent+' '+navigator.platform) && navigator.maxTouchPoints>1);
+if (isAppleMobile) {
+  shortcutHint.hidden=true;
+  document.getElementById('appleSteps').hidden=false;
+  shortcutOverlay.setAttribute('aria-labelledby','appleSteps');
+}
+let shortcutScrollY = 0;
+function showShortcutMode() {
+  shortcutScrollY = window.scrollY;
+  document.body.classList.add('shortcutMode');
+  shortcutOverlay.hidden = false;
+  cancelShortcutButton.focus({preventScroll:true});
+}
+function closeShortcutMode() {
+  shortcutOverlay.hidden = true;
+  document.body.classList.remove('shortcutMode');
+  window.scrollTo(0, shortcutScrollY);
+  createShortcutButton.focus({preventScroll:true});
+}
+if (originalParams.get('pcardShortcut') === '1') {
+  const url=new URL(location.href);
+  url.searchParams.delete('pcardShortcut');
+  history.replaceState(history.state,'',url);
+  if (!programAccessLocked()) showShortcutMode();
+  else {
+    const gate=new MutationObserver(()=>{
+      if(programAccessLocked())return;
+      gate.disconnect();
+      showShortcutMode();
+    });
+    gate.observe(document.getElementById('programAccessOverlay'),{attributes:true,attributeFilter:['hidden']});
+  }
+}
+createShortcutButton.addEventListener('click', () => {
+  const androidChrome = /Chrome\//i.test(navigator.userAgent) && !/Line\/|; wv|SamsungBrowser|EdgA|OPR\//i.test(navigator.userAgent);
+  if (isAndroid && !androidChrome) {
+    const target = new URL(location.href);
+    target.searchParams.set('pcardShortcut', '1');
+    const intentUrl = 'intent://' + target.host + target.pathname + target.search + target.hash + '#Intent;scheme=' + target.protocol.slice(0, -1) + ';package=com.android.chrome;end';
+    location.href = intentUrl;
+    return;
+  }
+  showShortcutMode();
+});
+cancelShortcutButton.addEventListener('click', closeShortcutMode);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !shortcutOverlay.hidden) closeShortcutMode();
+});
 })();
 </script>
 </body>
