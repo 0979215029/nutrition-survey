@@ -205,7 +205,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
   <p style="font-size:14px;color:#53645a">累計人數由管理中心統計。同一瀏覽器去重，跨裝置可能重複計數；商城數含自動導入，不代表購買。</p>
   <button type="button" id="pcardStatsRefresh">重新整理統計</button></div>
 </div>
-<h3>飲食評估記錄</h3><p id="recordCount" aria-live="polite">共評估 0 人，購買 0 人，加入 0 人</p>
+<h3>飲食評估記錄</h3><small>以下為本機記錄。管理中心以姓名比對碼合併各裝置，同名只計一次。</small><p id="recordCount" aria-live="polite">共評估 0 人，購買 0 人，加入 0 人</p>
 <div id="tenChallenge"><div id="firstStage">
 <div class="tenTitle">長客點燈挑戰賽</div>
 <div id="tenProgress" aria-live="polite"></div>
@@ -7354,6 +7354,7 @@ function updateAssessmentRecordCount(){
  recordEl('recordCount').textContent='共評估 '+assessmentRecords.length+' 人，購買 '+assessmentRecords.filter(row=>row.ordered).length+' 人，加入 '+assessmentRecords.filter(row=>row.joined).length+' 人';
 }
 function renderAssessmentRecords(){
+ if(typeof syncDevicePeople==="function")queueMicrotask(()=>void syncDevicePeople());
  updateAssessmentRecordCount();
  const list=recordEl('recordList');list.replaceChildren();
  if(!assessmentRecords.length){const p=document.createElement('p');p.textContent='尚無評估記錄。';list.append(p);return;}
@@ -7526,11 +7527,51 @@ function pendingIds(){
  try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith(pendingPrefix))ids.add(key.slice(pendingPrefix.length));}}catch{}
  return Array.from(ids).filter(id=>/^[a-f0-9-]{36}$/i.test(id));
 }
+const peopleDeviceKey='nutritionCloud.browser.v1';
+let confirmedPeople=null,peopleBusy=false,peopleAgain=false,peopleScope='',confirmedRoster='';
+async function nameCodes(names,scope){
+ const encoder=new TextEncoder(),codes=[];
+ for(let i=0;i<names.length;i+=100){
+  const chunk=await Promise.all(names.slice(i,i+100).map(async name=>{
+   const hash=await crypto.subtle.digest('SHA-256',encoder.encode(JSON.stringify([scope,name])));
+   return Array.from(new Uint8Array(hash,0,16),v=>v.toString(16).padStart(2,'0')).join('');
+  }));
+  codes.push(...chunk);
+ }
+ return codes;
+}
+async function syncDevicePeople(){
+ if(peopleBusy){peopleAgain=true;return}
+ if(!sessionToken||!peopleScope||programAccessLocked()||recordStorageBlocked)return;
+ peopleBusy=true;
+ try{
+  let device=localStorage.getItem(peopleDeviceKey);
+  if(!device){
+   localStorage.setItem(peopleDeviceKey,newEventId());
+   device=localStorage.getItem(peopleDeviceKey);
+  }
+  if(!device)return;
+  const raw=localStorage.getItem(assessmentRecordKey);
+  const scope=peopleScope;
+  const names=raw===null?[]:validateRecordData(JSON.parse(raw)).map(r=>r.name);
+  const snapshot=JSON.stringify([device,scope,names]);
+  if(confirmedRoster===snapshot&&confirmedPeople!==null)return;
+  confirmedPeople=null;
+  const codes=await nameCodes(names,scope);
+  const data=await requestCloud({action:'people',device,scope,codes});
+  if(data.ok&&data.people===names.length){confirmedPeople=names.length;confirmedRoster=snapshot;}
+ }catch(e){confirmedPeople=null;if(e.expired)sessionToken='';}
+ finally{
+  peopleBusy=false;syncMessage();
+  if(peopleAgain){peopleAgain=false;queueMicrotask(()=>void syncDevicePeople())}
+ }
+}
 function syncMessage(){
  const n=pendingIds().length;
  syncLabel.textContent=lastCloudOk
-  ?(n?'連線：已連線管理中心；評估記錄：'+n+'張待同步':'連線：已連線管理中心；評估記錄：已同步')
+  ?(n?'連線：已連線管理中心；評估記錄：'+n+'張待同步':'連線：已連線管理中心；產圖張數：已同步')
   :(n?'連線：暫時中斷；評估記錄：'+n+'張待同步，仍可評估及存檔':'連線：暫時中斷；目前沒有待同步評估記錄，仍可評估及存檔');
+ syncLabel.textContent+='；本機評估人數：'+(recordStorageBlocked?'無法讀取':confirmedPeople===assessmentRecords.length?confirmedPeople+' 人已同步':'待同步');
  if(volatileEvents.size)syncLabel.textContent+='；部分待同步張數只暫存在此頁面，請保持頁面開啟直到同步完成。';
 }
 async function requestCloud(payload,token=sessionToken){
@@ -7541,6 +7582,7 @@ async function requestCloud(payload,token=sessionToken){
  }finally{clearTimeout(timer);}
 }
 function acceptCloudConfig(data){
+ if(data.scope)peopleScope=data.scope;
  if(typeof data.blocked!=='boolean')throw Error('設定格式不正確');
  remoteBlocked=data.blocked;
  try{localStorage.setItem(remoteBlockKey,JSON.stringify({shop:originalShop,blocked:remoteBlocked,updatedAt:Date.now()}));}catch{}
@@ -7594,9 +7636,10 @@ async function flushPendingEvaluations(){
   }
  }catch{lastCloudOk=false;}finally{flushing=false;syncMessage();}
 }
-async function refreshManagement(){if(await syncSettings()&&!programAccessLocked())await flushPendingEvaluations();}
+async function refreshManagement(){if(await syncSettings()&&!programAccessLocked())await Promise.all([flushPendingEvaluations(),syncDevicePeople()]);}
 window.addEventListener('online',refreshManagement);
 window.addEventListener('storage',event=>{
+ if(event.key===assessmentRecordKey)void syncDevicePeople();
  if(event.key===remoteBlockKey){readCachedBlock();applyLocalSettings();}
  if(event.key&&event.key.startsWith(pendingPrefix))void flushPendingEvaluations();
 });
