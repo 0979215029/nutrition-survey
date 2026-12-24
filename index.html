@@ -385,6 +385,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 <small>按「依飲食文字粗估」會從上方文字辨識常見食物；辨識不完整時請手動修正。份數是示意換算，不是精密營養分析。</small>
 </p>
 <span class="step-hint">請點這，</span><button class="secondary" type="button" id="estimateButton">依飲食文字粗估</button>
+<p id="estimateError" hidden role="alert" style="color:#a41919;font-weight:bold"></p>
 <style>
 #analysisSection h3{font-size:21px}
 .food-breakdown-scroll{width:100%;max-width:100%;overflow:hidden;border:1px solid #cbd8c8;border-radius:8px}
@@ -5993,7 +5994,7 @@ function addBreakdownRow(row){
 function renderFoodBreakdown(rows){
  const order={早餐:0,午餐:1,晚餐:2,其他:3};
  rows.sort((a,b)=>(order[a.meal]??4)-(order[b.meal]??4)||Number(!!a.unmatched)-Number(!!b.unmatched));
- const body=$('foodBreakdownBody');body.replaceChildren();let currentMeal='';
+ const body=$('foodBreakdownBody');body.textContent='';let currentMeal='';
  rows.forEach(row=>{const meal=row.meal||'其他';if(meal!==currentMeal){currentMeal=meal;addMealHeading(meal);}addBreakdownRow(row);});
  syncBreakdownTotals();
 }
@@ -6020,6 +6021,18 @@ function addManualBreakdownRow(){
 }
 
 function estimate(){
+ const message=$('estimateError');
+ message.hidden=true;
+ try{estimateMeals();}
+ catch(error){
+  console.error('飲食粗估失敗',error);
+  for(const id of ['analysisSection','generateSection','recommendationsSection','resultSection'])$(id).hidden=true;
+  document.body.classList.remove('hasGeneratedResult');
+  message.textContent='飲食粗估未完成，請再試一次。若仍無法顯示，請提供手機系統版本及使用的瀏覽器。';
+  message.hidden=false;
+ }
+}
+function estimateMeals(){
  if(!validateRequiredProfile(true)){
    $('analysisSection').hidden=true;
    $('generateSection').hidden=true;
@@ -6051,8 +6064,10 @@ function estimate(){
  const amountPattern='(?:[0-9]+\\s*\\/\\s*[0-9]+|[0-9]+(?:\\.[0-9]+)?)';
  const unitPattern='毫升|毫公升|公升|ml|cc|瓶|罐|盒|平匙|公斤|台斤|斤|台兩|兩|公克|克|湯匙|茶匙|匙|粒|片|個|顆|包|份|條|塊|貫|串|支|碗|杯|籠|根|尾|隻|粒|g';
  const names=[...estimateRules].sort((a,b)=>b[0].length-a[0].length).map(([n])=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
- const quantityRegex=new RegExp('(?<![\\u3400-\\u9fffA-Za-z0-9])(?:('+amountPattern+')\\s*('+unitPattern+')\\s*)?('+names+')(?:\\s*('+amountPattern+')\\s*('+unitPattern+')?)?','gi');
- const remaining=source.replace(quantityRegex,(full,before,unitBefore,name,after,unitAfter,offset)=>{
+ // 舊版 Safari 不支援向後斷言。保留分隔字元，讓餐別與未辨識文字的位置不變。
+ const quantityRegex=new RegExp('(^|[^\\u3400-\\u9fffA-Za-z0-9])(?:('+amountPattern+')\\s*('+unitPattern+')\\s*)?('+names+')(?:\\s*('+amountPattern+')\\s*('+unitPattern+')?)?','gi');
+ const remaining=source.replace(quantityRegex,(full,separator,before,unitBefore,name,after,unitAfter,offset)=>{
+   offset+=separator.length;
    let servings=estimateLookup.get(name.toLowerCase());let multiplier=1;
    const qty=toQuantity(before||after||'1'),unit=(unitBefore||unitAfter||'').toLowerCase();
    if(labelRequiredDrinks.some(n=>n.toLowerCase()===name.toLowerCase())){
@@ -6110,7 +6125,7 @@ function estimate(){
    foodBreakdownRows.push({meal,food:name+(multiplier!==1?' ×'+Math.round(multiplier*1000)/1000:''),key:name,values:portions,fiberFallback});
    portions.forEach((value,i)=>totals[i]+=value);
    matched.push(name+(multiplier!==1?' ×'+Math.round(multiplier*1000)/1000:''));
-   return ' '.repeat(full.length);
+   return separator+' '.repeat(full.length-separator.length);
  });
  const unmatchedItems=[];
  for(const range of mealRanges){
