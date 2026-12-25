@@ -7580,7 +7580,6 @@ function applyProgramAccessGate(){
 function applyLocalSettings(){
  loadInterviewerFromUrl();loadOrderLinkFromUrl();
  const isOwnerContact=originalContact.name===SITE_OWNER.name&&originalContact.phone===SITE_OWNER.phone;
- document.getElementById('syncState').hidden=!isOwnerContact;
  const adminLink=document.getElementById('cloudAdmin');
  adminLink.hidden=!isOwnerContact;
  adminLink.style.display=isOwnerContact?'block':'none';
