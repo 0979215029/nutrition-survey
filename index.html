@@ -376,7 +376,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 </fieldset>
 <fieldset>
 <legend>二、一週內每天最常吃的飲食</legend>
-<p class="note"><strong>份量換算基準：</strong>油脂 1 份＝1 茶匙（5 mL）；蛋白質 1 份＝約三根手指的長、寬、厚，約 1 兩；蔬菜 1 份＝煮熟半碗；五穀雜糧 1 份＝泡開的 1 碗；大燕麥片 1 平匙＝10 公克（紐崔萊優質蛋白湯匙）；如果用一般奶粉湯匙，請記 0.5 匙＝5 公克。</p>
+<p class="note"><strong>份量換算基準：</strong>油脂 1 份＝1 茶匙（5 mL）；蛋白質 1 份＝約三根手指的長、寬、厚，約 1 兩；蔬菜 1 份＝煮熟半碗；五穀雜糧 1 份＝泡開的 1 碗；大燕麥片 1 平匙＝10 公克（紐崔萊優質蛋白湯匙）；奶粉 1 匙以 10 公克估算，實際重量可直接填公克。</p><p class="note"><strong>只寫食物就算 1，寫數字會自動補單位。</strong> 例如「燕麥片4 菜4 肉2」會列為燕麥片4匙、菜4份、肉2份。請用空格、頓號或換行分開。<br>飯麵用碗，水果用份，蛋、水餃和堅果用顆，吐司用片，牛奶、豆漿用杯（240 mL），食用油用茶匙。奶粉未註明種類時以全脂估算。</p>
 <div class="grid">
 <label>早餐<textarea id="breakfast" placeholder="例如：水餃1顆、小籠包1顆、無糖豆漿1杯、大燕麥片3匙">
 </textarea>
@@ -417,7 +417,9 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 .food-breakdown-table thead th,.food-breakdown-table tfoot th{background:#edf4ed;white-space:nowrap}
 .food-breakdown-table .meal-section-row th{background:#e8f1e9;text-align:left;padding:6px 8px;font-size:19px}
 .food-breakdown-table input{box-sizing:border-box;display:block;width:100%;min-width:0;padding:5px 1px;font-size:17px;text-align:center}
-.food-breakdown-table input.food-name{text-align:left;padding-left:4px}
+.food-breakdown-table textarea.food-name{display:block;width:100%;box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:4px 2px;line-height:1.35;font-size:16px;resize:none;overflow:hidden;word-break:break-all;text-align:left}
+.food-breakdown-table td input[type=number]{appearance:textfield;font-size:clamp(14px,4vw,17px)}
+.food-breakdown-table input::-webkit-inner-spin-button{display:none}
 .food-breakdown-table .unmatched-food{background:#fff8e8}
 .food-breakdown-table tfoot input{background:#f4f6f4;font-weight:bold;font-size:17px}
 #addFoodRow{margin-top:10px;font-size:19px;padding:9px 13px}
@@ -5986,6 +5988,31 @@ const directServingIndex=new Map(directServingGroups.flatMap((names,i)=>names.ma
 const chestnutNames=new Set(['糖炒栗子','栗子']);
 // 本表以一碗飯作為一份五穀：暫估去殼栗子180g／份、每顆7.5g。
 const chestnutGramsPerServing=180, chestnutGramsPerPiece=7.5;
+const milkPowderGrams={'奶粉':30,'全脂奶粉':30,'低脂奶粉':25,'脫脂奶粉':20};
+const plainVegetable=new Set('菜|青菜|蔬菜|蔬菜類|芹菜|高麗菜|花椰菜|地瓜葉|空心菜|青江菜|白菜|菠菜|小白菜|大陸妹|葉菜|綠色蔬菜|青花菜|蔬菜沙拉|炒青菜|燙青菜|炒高麗菜|炒地瓜葉|炒空心菜'.split('|'));
+const plainMeat=new Set('肉|魚|魚肉|雞肉|豬肉|牛肉|雞胸肉|瘦肉|雞胸|鴨肉'.split('|'));
+function defaultFoodUnit(n){
+ if(oatNames.has(n)||milkPowderGrams[n]||/^(五穀粉|芝麻粉|蛋白粉|蛋白質粉|優質蛋白|高蛋白|纖維粉)$/.test(n))return '匙';
+ if(plainVegetable.has(n)||plainMeat.has(n)||n==='優格')return '份';
+ if(/^(油|好油|橄欖油|奇亞籽油|食用油|沙拉油|香油|麻油|苦茶油)$/.test(n))return '茶匙';
+ if(labelRequiredDrinks.some(x=>x.toLowerCase()===n.toLowerCase()))return '瓶';
+ if(dairyMeatMeasures[n])return dairyMeatMeasures[n].kind==='milk'?'杯':'份';
+ if(pieceFoodNames.has(n))return /湯$/.test(n)?'碗':'顆';
+ if(nutMeasures[n]||chestnutNames.has(n)||/^(蛋|雞蛋|水煮蛋|荷包蛋|煎蛋|滷蛋|茶葉蛋|皮蛋|鹹蛋|花生米|水煮花生米?|纖維錠)$/.test(n))return '顆';
+ if(/^(紅豆湯圓|湯圓湯)$/.test(n))return '碗';
+ if(/湯圓$|元宵$/.test(n))return '顆';
+ if(nigiriNames.has(n))return '貫';
+ if(sashimiNames.has(n)||/(土司|吐司|餅乾|米餅|仙貝|洋芋片|纖維片)$/.test(n))return '片';
+ if(/(奶|奶茶|豆漿|豆奶|米漿|咖啡|拿鐵|卡布奇諾|摩卡|飲料|果汁|可樂|汽水|沙士|高纖飲|紅茶|綠茶|青茶|冬瓜茶|青草茶|冬瓜檸檬|愛玉檸檬)$/.test(n))return '杯';
+ if(/(便當|飯盒)$/.test(n))return '盒';
+ if(/(隨身包|泡麵|科學麵|王子麵|速食麵|方便麵)$/.test(n))return '包';
+ if(/(飯|麵|麵線|米粉|冬粉|粥|湯|羹|丼|粄條|米苔目|豆花|剉冰|刨冰|碗粿|五穀|全穀|五穀雜糧)$/.test(n))return '碗';
+ if(/串$/.test(n))return '串';
+ if(/(蛋捲|香腸|油條|熱狗)$/.test(n))return '根';
+ if(/(麵包|饅頭|漢堡|腿堡|肉堡|三明治|飯糰|肉包|菜包|煎包|粽子?|月餅|蛋黃酥|綠豆椪|芋頭酥|肉圓|甜甜圈|車輪餅|胡椒餅|韭菜盒)$/.test(n))return '個';
+ if(/(蘿蔔糕|年糕|芋頭糕|花生糖|芝麻糖)$/.test(n))return '塊';
+ return '份';
+}
 function normalizeFoodQuantities(input){
  const digits={'零':0,'〇':0,'一':1,'壹':1,'二':2,'兩':2,'两':2,'貳':2,'贰':2,'三':3,'參':3,'叁':3,'四':4,'肆':4,'五':5,'伍':5,'六':6,'陸':6,'陆':6,'七':7,'柒':7,'八':8,'捌':8,'九':9,'玖':9};
  function chineseNumber(raw){
@@ -5994,6 +6021,8 @@ function normalizeFoodQuantities(input){
    let sum=0,n=0;for(const ch of raw){const unit={十:10,拾:10,百:100,佰:100,千:1000,仟:1000}[ch];if(unit){sum+=(n||1)*unit;n=0;}else n=digits[ch];}return sum+n;
  }
  return String(input).replace(/[０-９]/g,ch=>String(ch.charCodeAt(0)-0xff10))
+  .replace(/([^\s、，,；;0-9])([一二兩三四五六七八九十半]+)(?=$|[\s、，,；;])/g,(_,last,q)=>last+chineseNumber(q))
+  .replace(/([0-9])(?=菜|肉|飯|蛋|水果|奶粉|燕麥|青菜|雞肉|豬肉|牛肉|魚肉)/g,'$1 ')
   .replace(/[零〇一壹二兩两貳贰三參叁四肆五伍六陸陆七柒八捌九玖十拾百佰千仟半]+(?=\s*(?:公斤|台斤|斤|台兩|兩|公克|克|尾|隻|毫升|毫公升|公升|ml|cc|瓶|罐|盒|平匙|湯匙|茶匙|匙|粒|片|個|顆|包|份|條|塊|貫|串|支|碗|杯|籠|根))/g,(ch,offset,text)=>text.startsWith('三杯',offset)||mealRules.some(([name])=>name.startsWith(ch)&&text.startsWith(name,offset))?ch:String(chineseNumber(ch)));
 }
 
@@ -6002,7 +6031,9 @@ let fiberFoodIntake=0;
 const breakdownCategoryIds=['fat','protein','produce','grain'];
 const fiberSupplementNamesForTable=new Set(['蛋白質粉','蛋白粉','優質蛋白','高蛋白','蛋白質','蛋白','補體素','銀寶善存','Double X','DoubleX','DX','善存','得力'].map(name=>name.toLowerCase()));
 const highFiberFoodNamesForTable=new Set(['芹菜','地瓜','番薯','纖維片','纖維錠','纖維粉','高纖飲','高纖隨身包','燕麥片','大燕麥片','細燕麥片','燕麥','大燕麥','麥片']);
-function addMealHeading(meal){
+function resizeFoodLabels(){document.querySelectorAll('textarea.food-name').forEach(el=>el.resizeFood());}
+ window.addEventListener('resize',resizeFoodLabels);
+ function addMealHeading(meal){
  const row=document.createElement('tr');row.className='meal-section-row';row.dataset.mealSection=meal;
  const heading=document.createElement('th');heading.colSpan=5;heading.textContent=meal;row.appendChild(heading);$('foodBreakdownBody').appendChild(row);
 }
@@ -6010,8 +6041,12 @@ function addBreakdownRow(row){
  const body=$('foodBreakdownBody'),tr=document.createElement('tr');
  if(row.unmatched)tr.classList.add('unmatched-food');
  tr.dataset.fiberFallback=String(row.fiberFallback||0);tr.dataset.fiberKey=row.key||'';
- const foodCell=document.createElement('td'),foodInput=document.createElement('input');foodInput.type='text';foodInput.className='food-name';foodInput.value=row.food||'';foodInput.setAttribute('aria-label','食物名稱');foodInput.dataset.food='1';foodCell.appendChild(foodInput);tr.appendChild(foodCell);
+ const foodCell=document.createElement('td'),foodInput=document.createElement('textarea');foodInput.rows=1;foodInput.className='food-name';foodInput.value=row.food||'';foodInput.setAttribute('aria-label','食物名稱');foodInput.dataset.food='1';foodCell.appendChild(foodInput);tr.appendChild(foodCell);
  (row.values||[0,0,0,0]).forEach((value,index)=>{const td=document.createElement('td'),input=document.createElement('input');input.type='number';input.min='0';input.step='0.001';input.value=value==null?'':String(value);input.dataset.category=String(index);input.setAttribute('aria-label',['油脂份數','蛋白質份數','蔬果份數','五穀份數'][index]);td.appendChild(input);tr.appendChild(td);});
+ function resizeFood(){if(foodInput.clientWidth){foodInput.style.height='auto';foodInput.style.height=(foodInput.scrollHeight+3)+'px';}}
+ foodInput.addEventListener('input',resizeFood);
+ foodInput.resizeFood=resizeFood;
+ requestAnimationFrame(resizeFood);
  tr.querySelectorAll('input').forEach(input=>input.addEventListener('input',syncBreakdownTotals));body.appendChild(tr);
 }
 function renderFoodBreakdown(rows){
@@ -6066,9 +6101,9 @@ function estimateMeals(){
  const mealInputs=[['早餐',v('breakfast')],['午餐',v('lunch')],['晚餐',v('dinner')],['其他',v('snack')]].map(([meal,text])=>[meal,normalizeFoodQuantities(text)]);
  const mealRanges=[];let source='';
  for(const [meal,text] of mealInputs){if(source)source+='、';const start=source.length;source+=text;mealRanges.push({meal,start,end:source.length});}
- const totals=[0,0,0,0], matched=[], pendingLabels=[], estimatedFoods=[];
+ const pendingLabels=[];
  const foodBreakdownRows=[{meal:'其他',food:'水果（不含上方已登記）',key:'水果',values:[0,0,num('fruit'),0],fiberFallback:0}];
- totals[2]+=num('fruit');
+
  const produceGoal=getProduceGoal();
  const supplementRules=[
   ['蛋白質粉',[0,1,0,0]],['蛋白粉',[0,1,0,0]],['優質蛋白',[0,1,0,0]],['高蛋白',[0,1,0,0]],['蛋白質',[0,1,0,0]],['蛋白',[0,1,0,0]],['補體素',[0,1,0,0]],
@@ -6079,6 +6114,11 @@ function estimateMeals(){
  const zeroOilDrink=name=>/(?:咖啡|拿鐵|卡布奇諾|摩卡|豆漿|豆奶|牛奶|鮮奶|羊奶|羊乳|奶茶|優格|優酪乳|發酵乳)$/.test(name)||name==='奶';
  const mealEstimateRules=mealRules.map(([name,values])=>[name,zeroOilDrink(name)?[0,...values.slice(1)]:name.includes('便當')?[3,...values.slice(1)]:values]);
  const estimateRules=[...Object.entries(dairyMeatMeasures).map(([name,m])=>[name,m.values]),...labelRequiredDrinks.map(name=>[name,[0,0,0,0]]),...mealEstimateRules.filter(([name])=>!nutMeasures[name]&&!oatNames.has(name)&&!snackMeasures[name]),...Object.entries(snackMeasures).map(([name,m])=>[name,m.values]),...Object.keys(nutMeasures).map(name=>[name,[1,0,0,0]]),['芹菜',[0,0,1,0]],['番薯',[0,0,0,1]],['五穀粉',[0,0,0,1]],['纖維片',[0,0,0,0]],['纖維錠',[0,0,0,0]],['纖維粉',[0,0,0,0]],['高纖飲',[0,0,0,0]],['高纖隨身包',[0,0,0,0]],...[...oatNames].map(name=>[name,[0,0,0,1/8]]),...supplementRules,...[...directServingIndex].filter(([name])=>!oatNames.has(name)&&!nutMeasures[name]&&!mealRules.some(([n])=>n===name)&&!supplementRules.some(([n])=>n===name)).map(([name,i])=>[name,[0,0,0,0].map((_,j)=>Number(i===j))])];
+ for(const [pattern,values] of [[plainVegetable,[0,0,1,0]],[plainMeat,[0,1,0,0]]]){
+   for(const n of pattern)if(!estimateRules.some(([key])=>key===n))estimateRules.push([n,values]);
+ }
+ for(const n of Object.keys(milkPowderGrams))estimateRules.push([n,[0,1,0,0]]);
+ for(const n of ['食用油','沙拉油','香油','麻油','苦茶油'])estimateRules.push([n,[1,0,0,0]]);
  const estimateLookup=new Map(estimateRules.map(([name,portions])=>[name.toLowerCase(),portions]));
  // 完整餐點優先；辨識「餅乾6片」「2片吐司」「麵包2個」等數量。
 
@@ -6088,13 +6128,23 @@ function estimateMeals(){
  const unitPattern='毫升|毫公升|公升|ml|cc|瓶|罐|盒|平匙|公斤|台斤|斤|台兩|兩|公克|克|湯匙|茶匙|匙|粒|片|個|顆|包|份|條|塊|貫|串|支|碗|杯|籠|根|尾|隻|粒|g';
  const names=[...estimateRules].sort((a,b)=>b[0].length-a[0].length).map(([n])=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
  // 舊版 Safari 不支援向後斷言。保留分隔字元，讓餐別與未辨識文字的位置不變。
- const quantityRegex=new RegExp('(^|[^\\u3400-\\u9fffA-Za-z0-9])(?:('+amountPattern+')\\s*('+unitPattern+')\\s*)?('+names+')(?:\\s*('+amountPattern+')\\s*('+unitPattern+')?)?','gi');
+ const quantityRegex=new RegExp('(^|[^\\u3400-\\u9fffA-Za-z0-9])(?:('+amountPattern+')\\s*('+unitPattern+')\\s*)?('+names+')(?:[ \\t]*(?!(?:'+amountPattern+')(?:'+unitPattern+')[\\u3400-\\u9fff])('+amountPattern+')(?:[ \\t]*('+unitPattern+')(?![\\u3400-\\u9fff]))?)?','gi');
  const remaining=source.replace(quantityRegex,(full,separator,before,unitBefore,name,after,unitAfter,offset)=>{
    offset+=separator.length;
    let servings=estimateLookup.get(name.toLowerCase());let multiplier=1;
-   const qty=toQuantity(before||after||'1'),unit=(unitBefore||unitAfter||'').toLowerCase();
+   const amount=before||after||'1',qty=toQuantity(amount),unit=(unitBefore||unitAfter||defaultFoodUnit(name)).toLowerCase();
+   const label=name+amount+unit;
+   const grams=weightUnitGrams[unit]===undefined?null:qty*weightUnitGrams[unit];
    if(labelRequiredDrinks.some(n=>n.toLowerCase()===name.toLowerCase())){
      pendingLabels.push(name);servings=[0,0,0,0];
+    }else if(milkPowderGrams[name]){
+     const base=milkPowderGrams[name];
+     multiplier=grams!==null?grams/base:unit==='份'||unit==='杯'?qty:unit==='湯匙'?qty/({30:4,25:3,20:2.5}[base]):qty*10/base;
+   }else if(plainVegetable.has(name)&&unit==='碗'){multiplier=qty*2;
+   }else if(plainMeat.has(name)&& (grams!==null||unit==='份')){
+     servings=[0,1,0,0];multiplier=grams!==null?grams/37.5:qty;
+   }else if(defaultFoodUnit(name)==='茶匙'){
+     multiplier=qty*(['ml','cc','毫升'].includes(unit) ? 0.2 : unit==='湯匙'?3:1);
    }else if(dairyMeatMeasures[name]){
      const m=dairyMeatMeasures[name];
      if(m.kind==='meat'){
@@ -6105,7 +6155,9 @@ function estimateMeals(){
      else if(unit==='杯'){multiplier=qty*240/m.base;}
      else if(['','份'].includes(unit)){multiplier=qty*(m.kind==='yogurt'?100:240)/m.base;}
      else {pendingLabels.push(name+'（請填公克或毫升）');servings=[0,0,0,0];}
-     estimatedFoods.push(name);
+
+   }else if(defaultFoodUnit(name)==='杯'&&['公升','毫升','ml','cc'].includes(unit)){
+     multiplier=qty*(unit==='公升'?1000:1)/240;
    }else if(pieceFoodNames.has(name)){
      if(['份','籠'].includes(unit))multiplier=qty*(pieceFoodServingCounts[name]||1);
      else if(unit==='碗'&&['扁食湯','餛飩湯'].includes(name))multiplier=qty*pieceFoodServingCounts[name];
@@ -6127,27 +6179,24 @@ function estimateMeals(){
      if(weightUnitGrams[unit]!==undefined)multiplier=qty*weightUnitGrams[unit]/gramsPerServing;
      else if(['顆','粒','個'].includes(unit))multiplier=qty*gramsPerPiece/gramsPerServing;
      else if(['匙','湯匙','茶匙'].includes(unit))multiplier=qty*(unit==='茶匙'?10/3:10)/gramsPerServing;
-     else multiplier=qty; // 未寫單位按份，並於填寫說明註明。
+     else multiplier=unit==='平匙'?qty*10/gramsPerServing:qty;
    }else if(name==='五穀粉'){
      // 五穀粉以公克輸入；沿用本表大燕麥片10g=1/8份的估算基準。
-     multiplier=['公克','克','g'].includes(unit)?qty/80:unit==='碗'?qty*8:qty;
+     multiplier=grams!==null?grams/80:['匙','平匙','湯匙'].includes(unit)?qty/8:qty;
    }else if(oatNames.has(name)){
-     multiplier=['公克','克','g'].includes(unit)?qty/10:unit==='碗'?qty*8:qty;
+     multiplier=grams!==null?grams/10:unit==='碗'||unit==='份'?qty*8:qty;
    }else if(bakeryNames.has(name)){
-     const qty=toQuantity(before||after||0), unit=unitBefore||unitAfter||'';
-     if(qty){multiplier=qty/(unit==='片'||unit==='塊'||unit==='條'?pieceBase(name):1);}
-   } else if(sashimiNames.has(name)||nigiriNames.has(name)){
-     const qty=toQuantity(before||after||0),unit=unitBefore||unitAfter||'';
-     if(qty && ['片','貫','個','份'].includes(unit))multiplier=qty/(sashimiNames.has(name)&&unit==='片'?5:1);
-   } else if(before||after){ // 其他食物保留原有單份估算，避免誤把「1碗」當份數。
-     const qty=toQuantity(before||after); if(qty>=0 && ['','份','個','顆','粒','串','支','碗','杯','包','塊','片','條','根','匙','湯匙','茶匙'].includes(unitBefore||unitAfter||''))multiplier=qty;
-   }
+     multiplier=qty/(['片','塊','條'].includes(unit)?pieceBase(name):1);
+   }else if(sashimiNames.has(name)||nigiriNames.has(name)){
+     multiplier=qty/(sashimiNames.has(name)&&unit==='片'?5:1);
+   }else if(grams!==null||['毫升','公升','ml','cc'].includes(unit)){
+     pendingLabels.push(label);multiplier=0;
+   }else multiplier=qty;
    const portions=servings.map(value=>Math.round(value*multiplier*1000)/1000);
    const fiberFallback=!fiberSupplementNames.has(name.toLowerCase())&&servings[2]===0&&servings[3]===0&&highFiberFoodNames.has(name)?multiplier:0;
    const meal=mealRanges.find(range=>offset>=range.start&&offset<range.end)?.meal||'其他';
-   foodBreakdownRows.push({meal,food:name+(multiplier!==1?' ×'+Math.round(multiplier*1000)/1000:''),key:name,values:portions,fiberFallback});
-   portions.forEach((value,i)=>totals[i]+=value);
-   matched.push(name+(multiplier!==1?' ×'+Math.round(multiplier*1000)/1000:''));
+   foodBreakdownRows.push({meal,food:label,key:name,values:portions,fiberFallback});
+
    return separator+' '.repeat(full.length-separator.length);
  });
  const unmatchedItems=[];
@@ -6156,9 +6205,8 @@ function estimateMeals(){
    if(text){foodBreakdownRows.push({meal:range.meal,food:text,key:'',values:['','','',''],fiberFallback:0,unmatched:true});unmatchedItems.push(range.meal+'：'+text);}
  }
  renderFoodBreakdown(foodBreakdownRows);
- $('estimateStatus').textContent=`已辨識 ${matched.length} 項：${matched.join('、')||'無'}。${unmatchedItems.length?'無法對應：'+unmatchedItems.join('；')+'（已列在各餐底部，請手動填寫）':'請檢查明細並依實際份量修正。'} 不同品牌、重量及內餡差異大，請依實際份量調整。`;
- if(estimatedFoods.length)$('estimateStatus').textContent+=' 乳品及肉品為一般份量粗估；乳品1杯240mL、優格未填單位以100g估算，乳品脂肪不計入本表油脂欄。';
- if(pendingLabels.length)$('estimateStatus').textContent+=' 待補營養標示（尚未計入，並非沒有營養）：'+[...new Set(pendingLabels)].join('、')+'。請依實際攝取量的蛋白質公克÷7手動補入；乳品脂肪不計入油脂欄，糖不算五穀雜糧。';
+ $('estimateStatus').hidden=!pendingLabels.length&&!unmatchedItems.length;
+ if(!$('estimateStatus').hidden)$('estimateStatus').textContent=[unmatchedItems.length?'未辨識，請手動填寫：'+unmatchedItems.join('、'):'',pendingLabels.length?'尚未計入，請依標示手動填寫：'+pendingLabels.join('、'):''].filter(Boolean).join('。');
  $('analysisSection').hidden=false;
  $('generateSection').hidden=false;
  $('recommendationsSection').hidden=true;
