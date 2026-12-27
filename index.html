@@ -129,6 +129,7 @@ body>div:first-of-type,#localContact{font-size:12px!important;line-height:1.4!im
  0%,100%{box-shadow:0 0 0 3px #ffcc00,0 0 0 0 rgba(255,196,0,0)}
  50%{box-shadow:0 0 0 5px #ffec00,0 0 9px 3px rgba(255,184,0,.85)}
 }
+#shareShopButton[data-next-step]:not(:disabled),
 #estimateButton[data-next-step]:not(:disabled),
 #generateButton[data-next-step]:not(:disabled),
 #imageActions:not([hidden]) #shareJpgButton:not(:disabled){
@@ -136,7 +137,8 @@ body>div:first-of-type,#localContact{font-size:12px!important;line-height:1.4!im
  animation:assessmentNextStep .5s ease-in-out infinite;
 }
 @media(prefers-reduced-motion:reduce){
- #estimateButton[data-next-step]:not(:disabled),
+ #shareShopButton[data-next-step]:not(:disabled),
+#estimateButton[data-next-step]:not(:disabled),
 #generateButton[data-next-step]:not(:disabled),
  #imageActions:not([hidden]) #shareJpgButton:not(:disabled){animation:none}
 }
@@ -7016,6 +7018,7 @@ function measureDock(){
 if(window.ResizeObserver)new ResizeObserver(measureDock).observe(dock);
 window.addEventListener('resize',measureDock);
 function showImageTools(active){
+ delete $('shareShopButton').dataset.nextStep;
  if(active)delete $('generateButton').dataset.nextStep;
  dock.dataset.mode=active?'image':'shop';
  $('orderSection').hidden=active;
@@ -7028,6 +7031,7 @@ function finishImageShare(item){
  if(!item||!jpgEntries.includes(item)||programAccessLocked())return;
  closeJpgPanel();
  showImageTools(false);
+ $('shareShopButton').dataset.nextStep='shareShop';
 }
 // 七、產生評估圖、預覽及下載 JPG。
 
@@ -7301,7 +7305,10 @@ async function shareShopToLine(){
     try{localStorage.setItem(shortCacheKey+url.href,short)}catch{}
    }
   }
-  if(!programAccessLocked())window.location.href='https://line.me/R/msg/text/?'+encodeURIComponent(shopShareText(short));
+  if(!programAccessLocked()){
+   window.location.href='https://line.me/R/msg/text/?'+encodeURIComponent(shopShareText(short));
+   delete $('shareShopButton').dataset.nextStep;
+  }
  }catch{alert('is.gd 暫時無法建立短網址，請稍後再試。');}
  finally{
   buttons.forEach((btn,i)=>{btn.disabled=false;btn.textContent=labels[i];});
