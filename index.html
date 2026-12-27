@@ -129,13 +129,15 @@ body>div:first-of-type,#localContact{font-size:12px!important;line-height:1.4!im
  0%,100%{box-shadow:0 0 0 3px #ffcc00,0 0 0 0 rgba(255,196,0,0)}
  50%{box-shadow:0 0 0 5px #ffec00,0 0 9px 3px rgba(255,184,0,.85)}
 }
+#estimateButton[data-next-step]:not(:disabled),
 #generateButton[data-next-step]:not(:disabled),
 #imageActions:not([hidden]) #shareJpgButton:not(:disabled){
  box-shadow:0 0 0 4px #ffd400;
  animation:assessmentNextStep .5s ease-in-out infinite;
 }
 @media(prefers-reduced-motion:reduce){
- #generateButton[data-next-step]:not(:disabled),
+ #estimateButton[data-next-step]:not(:disabled),
+#generateButton[data-next-step]:not(:disabled),
  #imageActions:not([hidden]) #shareJpgButton:not(:disabled){animation:none}
 }
 #assessmentDock #jpgOutputOptions,#assessmentDock #jpgOutputOptions label{background:transparent;color:inherit}
@@ -430,7 +432,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 <p>
 <small>按「依飲食文字粗估」會從上方文字辨識常見食物；辨識不完整時請手動修正。份數是示意換算，不是精密營養分析。</small>
 </p>
-<span class="step-hint">請點這，</span><button class="secondary" type="button" id="estimateButton">依飲食文字粗估</button>
+<span class="step-hint">請點這，</span><button class="secondary" type="button" id="estimateButton" data-next-step="estimate">依飲食文字粗估</button>
 <p id="estimateError" hidden role="alert" style="color:#a41919;font-weight:bold"></p>
 <style>
 #analysisSection h3{font-size:21px}
@@ -6110,6 +6112,13 @@ function estimate(){
   document.body.classList.remove('hasGeneratedResult');
   message.textContent='飲食粗估未完成，請再試一次。若仍無法顯示，請提供手機系統版本及使用的瀏覽器。';
   message.hidden=false;
+ }finally{
+  if($('generateSection').hidden){
+   $('estimateButton').dataset.nextStep='estimate';
+   delete $('generateButton').dataset.nextStep;
+  }else{
+   delete $('estimateButton').dataset.nextStep;
+  }
  }
 }
 function estimateMeals(){
