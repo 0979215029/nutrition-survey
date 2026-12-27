@@ -18,7 +18,10 @@ const BLOCKED_SHOP_CODES = [
 // ===== 禁止名單結束 =====
 const SITE_OWNER = Object.freeze({name:"侯博凱", phone:"0936090990", shop:"70A10EF7BDCFC29141D9ED34A1BA8580"});
 const originalParams = new URLSearchParams(location.search);
-const originalShop = (originalParams.get('shop') || originalParams.get('d') || SITE_OWNER.shop).trim().toUpperCase();
+const shopValues=[...originalParams.getAll('shop'),...originalParams.getAll('d')];
+const rawShop=shopValues[0]||'';
+const invalidShop=shopValues.length!==1||!/^[a-zA-Z0-9]{32}$/.test(rawShop);
+const originalShop=invalidShop?'':rawShop.toUpperCase();
 const originalContact = Object.freeze({
  name:originalParams.get('interviewer') || (originalShop===SITE_OWNER.shop?SITE_OWNER.name:''),
  phone:originalParams.get('phone') || (originalShop===SITE_OWNER.shop?SITE_OWNER.phone:''),
@@ -32,7 +35,28 @@ function readCachedBlock(){
 readCachedBlock();
 const CLOUD_ENDPOINT='https://hou-nutrition-cloud.flowytrout15.chatgpt.site/api/cloud';
 // Start the same access check while the browser parses the rest of the page.
-let openingAccess=navigator.onLine===false?null:(async()=>{
+// v27: reject before any normal session or owner fallback.
+function reportRejectedShop(app,name,phone,raw,ambiguous){
+ const body=JSON.stringify({action:'invalidShop',app,name:name.slice(0,60),phone:phone.slice(0,30),
+  shop:raw.slice(0,96),ambiguous});
+ let done=false,busy=false,attempt=0;
+ async function send(){
+  if(done||busy||navigator.onLine===false)return;
+  busy=true;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+  try{
+   const response=await fetch(CLOUD_ENDPOINT,{method:'POST',mode:'cors',credentials:'omit',keepalive:true,
+    headers:{'Content-Type':'application/json'},body,signal:controller.signal});
+   done=response.ok&&(await response.json()).recorded===true;
+  }catch{}finally{clearTimeout(timer);busy=false}
+  if(done)window.removeEventListener('online',send);
+  else if(++attempt<=3)setTimeout(send,5000*attempt);
+ }
+ window.addEventListener('online',send);
+ void send();
+}
+if(invalidShop)reportRejectedShop('EAT',originalContact.name,originalContact.phone,rawShop,shopValues.length>1);
+let openingAccess=invalidShop||navigator.onLine===false?null:(async()=>{
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
  try{
   const response=await fetch(CLOUD_ENDPOINT,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start',...originalContact}),signal:controller.signal});
@@ -40,8 +64,8 @@ let openingAccess=navigator.onLine===false?null:(async()=>{
   return response.ok||data?.blocked===true?data:null;
  }catch{return null}finally{clearTimeout(timer)}
 })();
-function isShopBlocked(){return remoteBlocked||BLOCKED_SHOP_CODES.some(code=>String(code).trim().toUpperCase()===originalShop);}
-let initialAccessCheckPending=true;
+function isShopBlocked(){return invalidShop||remoteBlocked||BLOCKED_SHOP_CODES.some(code=>String(code).trim().toUpperCase()===originalShop);}
+let initialAccessCheckPending=!invalidShop;
 function programAccessLocked(){return initialAccessCheckPending||isShopBlocked();}
 document.documentElement.classList.toggle('programAccessBlocked',isShopBlocked());
 document.documentElement.classList.toggle('programAccessPending',!isShopBlocked());
@@ -60,7 +84,7 @@ for(const type of ['click','dblclick','pointerdown','pointerup','touchstart','to
 function effectiveContact(){return originalContact;}
 function effectiveShopLink(){
  const code=effectiveContact().shop;
- return 'https://shop.amway.com.tw/?d='+encodeURIComponent(/^[A-F0-9]{32}$/.test(code)?code:SITE_OWNER.shop);
+ return 'https://shop.amway.com.tw/?d='+encodeURIComponent(/^[A-Z0-9]{32}$/.test(code)?code:SITE_OWNER.shop);
 }
 </script>
 
@@ -7285,7 +7309,7 @@ async function shareShopToLine(){
  if(shopSharePending||programAccessLocked())return;
  const contact=effectiveContact();
  const name=contact.name.trim(),phone=contact.phone.trim(),shop=contact.shop;
- if(!name||name.length>60||!/^\+?[0-9() -]{6,30}$/.test(phone)||!/^(?:[A-F0-9]{8}|[A-F0-9]{32})$/.test(shop)){
+ if(!name||name.length>60||!/^\+?[0-9() -]{6,30}$/.test(phone)||!/^[A-Z0-9]{32}$/.test(shop)){
   alert('請確認問卷者姓名、電話及購物商城碼是否完整正確。');return;
  }
  const url=new URL('https://0979215029.github.io/pcard/');
@@ -7410,7 +7434,7 @@ function confirmDeleteAssessmentRecord(row){
  actions.append(yes,no);dialog.append(title,name,actions);document.body.append(dialog);dialog.showModal();no.focus();
 }
 const teamKey='lampTeam.v1.'+originalShop, sentKey=teamKey+'.sent';
-const codeOK=c=>typeof c==='string'&&/^(?:[A-F0-9]{8}|[A-F0-9]{32})$/.test(c)&&c!==originalShop;
+const codeOK=c=>typeof c==='string'&&/^[A-Z0-9]{32}$/.test(c)&&c!==originalShop;
 function teamData(rows){
  const used=new Set();
  return [0,1,2].map(i=>{
@@ -7859,6 +7883,7 @@ function acceptCloudConfig(data){
  applyLocalSettings();
 }
 async function syncSettings(){
+ if(invalidShop)return false;
  if(settingsPending)return settingsPending;
  settingsPending=(async()=>{
   try{
