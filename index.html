@@ -116,6 +116,7 @@ body>div:first-of-type,#localContact{font-size:12px!important;line-height:1.4!im
 </style><style>
 #assessmentDock{position:fixed;bottom:0;left:0;right:0;z-index:900;background:#ffe1e1;color:#50232a;border-top:3px solid #bd4050;box-shadow:0 -3px 12px #0002;max-height:42vh;max-height:42dvh;overflow:auto;box-sizing:border-box;padding:6px 10px;padding-bottom:calc(6px + env(safe-area-inset-bottom));font:15px/1.32 Arial,sans-serif}
 #assessmentDock[data-mode="image"]{background:#dcefff;color:#143655;border-top-color:#236fae}
+#assessmentDock.keyboardCovered{visibility:hidden;pointer-events:none}
 #assessmentDock [hidden]{display:none!important}
 #assessmentDock>div{max-width:760px;margin:auto}
 #assessmentDock .dockButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
@@ -6942,8 +6943,51 @@ function updateAssessmentPage(splitY){
  output.drawImage(bottom,0,top.height+factory.height);
 }
 
+// Keep the reserved page space while the software keyboard covers the bottom controls.
+(function watchAssessmentKeyboard(){
+ const bar=document.getElementById('assessmentDock');
+ const page=document.getElementById('portalAssessment');
+ const viewport=window.visualViewport;
+ const keyboard=navigator.virtualKeyboard;
+ const height=()=>viewport?viewport.height*(viewport.scale||1):window.innerHeight;
+ let fullHeight=Math.max(height(),window.innerHeight);
+ let width=window.innerWidth;
+ let timer;
+ function update(){
+  const field=document.activeElement;
+  const typing=field&&page.contains(field)&&!field.readOnly&&
+    (field.isContentEditable||field.tagName==='TEXTAREA'||
+     (field.tagName==='INPUT'&&/^(text|tel|number|email|url|password|search)$/.test(field.type)));
+  const h=height();
+  if(Math.abs(width-window.innerWidth)>60){
+   width=window.innerWidth;
+   fullHeight=Math.max(h,window.innerHeight);
+  }
+  const covered=!!(keyboard&&keyboard.boundingRect&&keyboard.boundingRect.height>0);
+  const reduced=Math.max(fullHeight,window.innerHeight)-h>Math.max(95,fullHeight*0.15);
+  const hide=covered||!!(typing&&reduced);
+  if(!typing&&!covered&&!reduced)fullHeight=Math.max(h,window.innerHeight);
+  if(bar.classList.contains('keyboardCovered')!==hide){
+   bar.classList.toggle('keyboardCovered',hide);
+   if(!hide)requestAnimationFrame(measureDock);
+  }
+ }
+ function settle(){
+  update();
+  clearTimeout(timer);
+  timer=setTimeout(update,350);
+ }
+ page.addEventListener('focusin',settle);
+ page.addEventListener('focusout',()=>setTimeout(settle,100));
+ window.addEventListener('resize',settle);
+ window.addEventListener('pageshow',settle);
+ if(viewport)viewport.addEventListener('resize',settle);
+ if(keyboard&&keyboard.addEventListener)keyboard.addEventListener('geometrychange',settle);
+ update();
+})();
 const dock=$('assessmentDock');
 function measureDock(){
+ if(dock.classList.contains("keyboardCovered"))return;
  if(dock.offsetHeight)$('portalAssessment').style.setProperty('--dockSpace',(dock.offsetHeight+10)+'px');
 }
 if(window.ResizeObserver)new ResizeObserver(measureDock).observe(dock);
