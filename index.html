@@ -114,16 +114,29 @@ body>div:first-of-type,#localContact{font-size:12px!important;line-height:1.4!im
 
 .assessmentBottomBack .portalBack{position:static!important;top:auto!important;bottom:auto!important;display:block;width:100%;margin:0}
 </style><style>
-#imageActions{padding:6px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:2px solid #287944;box-shadow:0 -3px 12px #0003}
-#imageActions #jpgOutputOptions{margin:0;padding:0}
-#imageActions #jpgOutputOptions label{min-height:30px;margin:0;line-height:1.25;font-size:16px}
-#imageActions .actions{display:flex;align-items:center;gap:8px;margin:3px 0}
-#imageActions .actions .step-hint{font-size:16px;margin:0;white-space:nowrap}
-#imageActions button{padding:7px 12px;font-size:17px}
-#imageActions #shareJpgButton{width:100%;font-size:17px!important}
-body.hasGeneratedResult #imageActions{position:fixed;z-index:10000;left:0;right:0;bottom:0;box-sizing:border-box;max-height:45dvh;overflow-y:auto}
-body.hasGeneratedResult #resultSection{padding-bottom:16px}
-@media(max-width:420px){#imageActions #jpgOutputOptions label{font-size:15px}#imageActions .actions .step-hint{font-size:14px}#imageActions button{font-size:16px}}
+#assessmentDock{position:fixed;bottom:0;left:0;right:0;z-index:900;background:#ffe1e1;color:#50232a;border-top:3px solid #bd4050;box-shadow:0 -3px 12px #0002;max-height:42vh;max-height:42dvh;overflow:auto;box-sizing:border-box;padding:6px 10px;padding-bottom:calc(6px + env(safe-area-inset-bottom));font:14px/1.32 Arial,sans-serif}
+#assessmentDock[data-mode="image"]{background:#dcefff;color:#143655;border-top-color:#236fae}
+#assessmentDock [hidden]{display:none!important}
+#assessmentDock>div{max-width:760px;margin:auto}
+#assessmentDock .dockButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#assessmentDock .dockButtons>*{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-width:0;min-height:44px;box-sizing:border-box;border-radius:8px;padding:6px 2px;margin:0;font:700 17px/1.2 Arial,sans-serif}
+#assessmentDock #orderLink{background:#942e40}
+#assessmentDock #shareShopButton{background:#be3947}
+#assessmentDock #downloadButton{background:#184f81}
+#assessmentDock #shareJpgButton{background:#1069ad}
+#assessmentDock #jpgOutputOptions,#assessmentDock #jpgOutputOptions label{background:transparent;color:inherit}
+#assessmentDock #jpgOutputOptions input{accent-color:#1069ad}
+#assessmentDock .order-note{font-size:13px;line-height:1.32;margin-top:4px}
+#assessmentDock .order-note p{margin:0}
+#assessmentDock #jpgOutputOptions{margin:0 0 4px;padding:0}
+#assessmentDock #jpgOutputOptions label{margin:0;min-height:28px;font-size:15px;line-height:1.25}
+#portalAssessment{background:#fff;padding-bottom:var(--dockSpace,180px)}
+#portalAssessment>.assessmentNav,#portalAssessment>main,#portalAssessment #resultSection{background-color:#fff}
+body:has(>#portalAssessment:not([hidden])){background-color:#fff}
+#assessmentDock #orderSection{background-color:#ffe1e1}
+#assessmentDock #imageActions{background-color:#dcefff}
+#portalAssessment input,#portalAssessment textarea,#portalAssessment select,#portalAssessment button{scroll-margin-bottom:var(--dockSpace,180px)}
+html.programAccessBlocked #assessmentDock{display:none}
 </style>
 <style id="home-readable-fonts">
 body.portalHomeMode>div:first-of-type{font-size:18px!important;line-height:1.4!important}
@@ -454,15 +467,6 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 <section id="factorySection" hidden aria-label="人體工廠與營養說明">
 <canvas id="factoryPreview" width="1500" height="1530" style="display:block;width:100%;height:auto" role="img" aria-label="人體工廠圖與說明"></canvas>
 </section>
-<div id="imageActions">
-<div id="jpgOutputOptions">
-<label><input type="checkbox" id="includeAssessmentOnly"> 僅飲食評估表（裁切線以上）</label>
-<label><input type="checkbox" id="includeAssessmentDetails" checked> 飲食評估表和說明</label>
-</div>
-<div class="actions"><span class="step-hint">輕拍螢幕或</span><button type="button" class="secondary" id="downloadButton">下載 JPG 圖片</button></div>
-<div class="actions"><button type="button" id="shareJpgButton" style="background:#06a747;color:white;width:100%;padding:10px;border:0;border-radius:10px;font-size:1.1em;font-weight:bold">下載 JPG 圖片並傳給對方</button></div>
-<div role="status" id="jpgProgress" style="color:#174929;font-size:16px"></div>
-</div>
 <div id="outputMessages"><p id="imageStatus" role="status" aria-live="polite"></p><p class="note" id="downloadNotice">本程式如果用LINE開啟，可能無法下載JPG或分享到LINE，可改用螢幕截圖後再上傳。</p></div>
 <canvas id="detailsPreview" width="1500" height="1180" style="display:block;width:100%;height:auto" role="img" aria-label="飲食評估說明與商城 QR 碼"></canvas>
 </div>
@@ -484,19 +488,25 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 <p>
 <small>注意：飲食評估為教育性估算，不能單憑飲食紀錄推定疾病；有慢性病、用藥或不適時，應由醫師／營養師確認補充品適用性。</small>
 </p>
-<fieldset id="orderSection">
-<legend>安麗商品訂購</legend>
-<a id="orderLink" class="order-bar" href="https://shop.amway.com.tw/?d=70A10EF7BDCFC29141D9ED34A1BA8580" target="_blank" rel="noopener noreferrer">紐崔萊營養品<br>網路商城</a>
-<button type="button" id="shareShopButton" style="display:block;width:100%;margin:16px 0;background:#06a747;color:white;border:0;border-radius:10px;padding:16px;font-size:1.3em;font-weight:bold">把網路商城網址分享到LINE</button>
+<input type="hidden" id="interviewer"><input type="hidden" id="phone">
+<div id="assessmentDock">
+<div id="orderSection" aria-label="安麗商品訂購"><div class="dockButtons">
+<a id="orderLink" class="order-bar" href="https://shop.amway.com.tw/?d=70A10EF7BDCFC29141D9ED34A1BA8580" target="_blank" rel="noopener noreferrer">進入商城</a>
+<button type="button" id="shareShopButton">分享商城</button></div>
 <div class="order-note">
 <p><strong>400多種安麗優質商品：</strong><br>左上≡是總目錄、中上👤是送貨進度、右上 🛒是結帳<br>首次使用先免費註冊，以後只要手機號碼認證即可宅配、商店取貨、刷卡或貨到付款。</p>
 <p>☆找我辦會員另有優惠</p>
 </div>
-<label>問卷者姓名<input id="interviewer" placeholder="問卷者" readonly aria-readonly="true" title="由問卷網址帶入，無法修改">
-</label>
-<label>聯絡電話<input id="phone" placeholder="電話" readonly aria-readonly="true" title="由問卷網址帶入，無法修改">
-</label>
-</fieldset>
+</div><div id="imageActions" hidden>
+<div id="jpgOutputOptions">
+<label><input type="checkbox" id="includeAssessmentOnly"> 僅飲食評估表（裁切線以上）</label>
+<label><input type="checkbox" id="includeAssessmentDetails" checked> 飲食評估表和說明</label>
+</div>
+<div class="dockButtons"><button type="button" class="secondary" id="downloadButton">存評估表</button>
+<button type="button" id="shareJpgButton">分享評估表</button></div>
+<div role="status" id="jpgProgress" style="color:#174929;font-size:16px"></div>
+</div>
+</div>
 <div class="assessmentBottomBack"><button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button></div>
 </main></section>
 <section id="portalOpp" class="portalPage" aria-label="事業說明簡易opp" hidden>
@@ -6089,6 +6099,7 @@ function estimate(){
  }
 }
 function estimateMeals(){
+ closeJpgPanel();showImageTools(false);
  if(!validateRequiredProfile(true)){
    $('analysisSection').hidden=true;
    $('generateSection').hidden=true;
@@ -6931,6 +6942,25 @@ function updateAssessmentPage(splitY){
  output.drawImage(bottom,0,top.height+factory.height);
 }
 
+const dock=$('assessmentDock');
+function measureDock(){
+ if(dock.offsetHeight)$('portalAssessment').style.setProperty('--dockSpace',(dock.offsetHeight+10)+'px');
+}
+if(window.ResizeObserver)new ResizeObserver(measureDock).observe(dock);
+window.addEventListener('resize',measureDock);
+function showImageTools(active){
+ dock.dataset.mode=active?'image':'shop';
+ $('orderSection').hidden=active;
+ $('imageActions').hidden=!active;
+ dock.scrollTop=0;
+ measureDock();
+}
+measureDock();
+function finishImageShare(item){
+ if(!item||!jpgEntries.includes(item)||programAccessLocked())return;
+ closeJpgPanel();
+ showImageTools(false);
+}
 // 七、產生評估圖、預覽及下載 JPG。
 
 // 按下「產生飲食評估圖」後執行。
@@ -6946,11 +6976,11 @@ async function generateImage(){
  }
  const status=$('imageStatus');
  if(!v('name').trim()){status.textContent='請先填寫受訪者姓名。';return}
- render();$('resultSection').hidden=false;document.body.classList.add('hasGeneratedResult');
+ render();closeJpgPanel();showImageTools(true);$('resultSection').hidden=false;document.body.classList.add('hasGeneratedResult');
  $('recommendationsSection').hidden=false;
  $('saveImageArea').hidden=true;
  $('pyramidPreview').scrollIntoView({behavior:'smooth',block:'start'});
- status.textContent='飲食評估圖已產生，請下載 JPG 並回傳給問卷者。';
+ status.textContent='飲食評估圖已產生，請儲存或分享評估圖。';
  if(!saveAssessmentRecord(v('name')))status.textContent+=' 評估記錄未能永久儲存，請至第六項匯出備份。';
  countLocalEvaluation();
 
@@ -7057,16 +7087,25 @@ function openJpgPanel(items,share){
  const note=add('p','長按下方圖片儲存到「照片」，或點選各圖的下載連結。');
  note.setAttribute('role','status');
  if(share){
+  function manualShare(){
+   if(panel.querySelector('.manualShare'))return;
+   const done=add('button','已分享評估圖');
+   done.type='button';done.className='manualShare';
+   done.onclick=()=>finishImageShare(items[0]);
+  }
   const files=shareableFiles(items);
   if(files){
    const btn=add('button','分享已勾選的圖片（'+files.length+' 張）');
    btn.type='button';btn.style.cssText='width:100%;padding:13px;background:#087841;color:#fff;border-radius:10px';
    btn.onclick=()=>{
     if(programAccessLocked())return;
-    function failed(e){note.textContent=e&&e.name==='AbortError'?'已取消分享，可重新分享或長按圖片儲存。':'請長按圖片儲存，再到 LINE 從「照片」傳送。';}
-    try{Promise.resolve(navigator.share({files})).catch(failed);}catch(e){failed(e);}
+    function failed(e){if(!e||e.name!=='AbortError')manualShare();note.textContent=e&&e.name==='AbortError'?'已取消分享，可重新分享或長按圖片儲存。':'請長按圖片儲存，再到 LINE 從「照片」傳送。';}
+    try{Promise.resolve(navigator.share({files})).then(()=>finishImageShare(items[0]),failed);}catch(e){failed(e);}
    };
-  }else note.textContent=items.length?'請長按下方圖片儲存，再到 LINE 從「照片」傳送。若無法儲存，請改用 Safari 開啟。':'未勾選分享項目，仍可分別儲存兩張圖片。';
+  }else{
+   note.textContent='請長按圖片儲存或點選下載，再到 LINE 傳送。傳送後請回來點「已分享評估圖」。';
+   manualShare();
+  }
  }
  for(const item of jpgEntries){
   const link=add('a','下載「'+item.title+'」');
@@ -7081,14 +7120,14 @@ async function exportJpg(share){
  if(sharingJpg)return;
  closeJpgPanel();
  const progress=$('jpgProgress'),choices=selectedOutputChoices().images;
- if(!share&&!choices.length){progress.textContent='請至少勾選一項圖片。';return;}
+ if(!choices.length){progress.textContent='請至少勾選一項圖片。';return;}
  sharingJpg=true;
  $('shareJpgButton').disabled=$('downloadButton').disabled=true;
  try{
   progress.textContent='正在準備圖片，請稍候…';
   if(!await beforeOutput()){progress.textContent='尚未完成檢查，請稍後重試。';return;}
   render();
-  const targets=share?['assessment','details']:choices;
+  const targets=choices;
   for(const choice of targets){
    const item=await imageEntry(choice,jpgEntries.length+1);
    if(programAccessLocked()){URL.revokeObjectURL(item.url);closeJpgPanel();return;}
@@ -7097,18 +7136,18 @@ async function exportJpg(share){
   const selected=jpgEntries.filter(item=>choices.includes(item.choice));
   progress.textContent='';
   if(appleJpg){openJpgPanel(selected,share);return;}
-  for(let i=0;i<jpgEntries.length;i++){
+  if(!share)for(let i=0;i<jpgEntries.length;i++){
    if(i)await new Promise(resolve=>setTimeout(resolve,700));
    if(programAccessLocked()||!jpgEntries[i])return;
    const item=jpgEntries[i],a=document.createElement('a');
    a.href=item.url;a.download=item.name;document.body.appendChild(a);a.click();a.remove();
   }
-  progress.textContent='已啟動 JPG 下載。';
+  if(!share)progress.textContent='已啟動 JPG 下載。';
   if(share){
    const files=shareableFiles(selected);
    if(files){
     try{
-     Promise.resolve(navigator.share({files})).catch(e=>{
+     await Promise.resolve(navigator.share({files})).then(()=>finishImageShare(selected[0]),e=>{
       if(jpgEntries.includes(selected[0])&&!programAccessLocked()&&e.name!=='AbortError'&&!jpgPanel)openJpgPanel(selected,true);
      });
      return;
@@ -7119,7 +7158,7 @@ async function exportJpg(share){
    $('saveImage').src=jpgEntries[0].url;$('saveImageArea').hidden=false;
   }
  }catch(e){
-  closeJpgPanel();progress.textContent='圖片產生失敗，請只勾選「僅飲食評估表」，再按「下載 JPG 圖片」。';
+  closeJpgPanel();progress.textContent='圖片產生失敗，請只勾選「僅飲食評估表」，再按「存評估表」。';
  }finally{
   sharingJpg=false;$('shareJpgButton').disabled=$('downloadButton').disabled=false;
  }
@@ -7839,7 +7878,7 @@ document.addEventListener('click', function(event){
  if(document.documentElement.classList.contains('lineInApp'))return;
  const root=document.getElementById('portalAssessment');
  if(!root)return;
- const items=[...root.querySelectorAll('*')].filter(el=>!el.closest('#resultSection,.assessmentNav')&&!el.matches('canvas,img,script,style'));
+ const items=[...root.querySelectorAll('*')].filter(el=>!el.closest('#resultSection,.assessmentNav,#assessmentDock')&&!el.matches('canvas,img,script,style'));
  const sizes=items.map(el=>parseFloat(getComputedStyle(el).fontSize)||16);
  items.forEach((el,i)=>el.style.setProperty('font-size',(sizes[i]*1.5)+'px','important'));
 })();
