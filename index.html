@@ -125,6 +125,19 @@ body>div:first-of-type,#localContact{font-size:12px!important;line-height:1.4!im
 #assessmentDock #shareShopButton{background:#be3947}
 #assessmentDock #downloadButton{background:#184f81}
 #assessmentDock #shareJpgButton{background:#1069ad}
+@keyframes assessmentNextStep{
+ 0%,100%{box-shadow:0 0 0 3px #ffcc00,0 0 0 0 rgba(255,196,0,0)}
+ 50%{box-shadow:0 0 0 5px #ffec00,0 0 9px 3px rgba(255,184,0,.85)}
+}
+#generateButton[data-next-step]:not(:disabled),
+#imageActions:not([hidden]) #shareJpgButton:not(:disabled){
+ box-shadow:0 0 0 4px #ffd400;
+ animation:assessmentNextStep .5s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce){
+ #generateButton[data-next-step]:not(:disabled),
+ #imageActions:not([hidden]) #shareJpgButton:not(:disabled){animation:none}
+}
 #assessmentDock #jpgOutputOptions,#assessmentDock #jpgOutputOptions label{background:transparent;color:inherit}
 #assessmentDock #jpgOutputOptions input{accent-color:#1069ad}
 #assessmentDock .order-note{font-size:14px;line-height:1.32;margin-top:4px}
@@ -6218,6 +6231,7 @@ function estimateMeals(){
  $('estimateStatus').hidden=!pendingLabels.length&&!unmatchedItems.length;
  if(!$('estimateStatus').hidden)$('estimateStatus').textContent=[unmatchedItems.length?'未辨識，請手動填寫：'+unmatchedItems.join('、'):'',pendingLabels.length?'尚未計入，請依標示手動填寫：'+pendingLabels.join('、'):''].filter(Boolean).join('。');
  $('analysisSection').hidden=false;
+ $('generateButton').dataset.nextStep='generate';
  $('generateSection').hidden=false;
  $('recommendationsSection').hidden=true;
  $('resultSection').hidden=true;
@@ -6993,6 +7007,7 @@ function measureDock(){
 if(window.ResizeObserver)new ResizeObserver(measureDock).observe(dock);
 window.addEventListener('resize',measureDock);
 function showImageTools(active){
+ if(active)delete $('generateButton').dataset.nextStep;
  dock.dataset.mode=active?'image':'shop';
  $('orderSection').hidden=active;
  $('imageActions').hidden=!active;
