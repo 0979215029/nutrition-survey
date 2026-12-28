@@ -352,7 +352,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 <div style="max-width:850px;margin:auto;padding:10px 16px;font-size:12px;line-height:1.6">
 <div id="contactRow"><button id="contactToggle" type="button" aria-label="使用者設定" aria-controls="contactPanel" aria-expanded="false">使用者<br>設定</button><span id="localContact">正在讀取問卷資料…</span></div>
 <style>
-#contactPanel[hidden]{display:none!important}
+#contactPanel [hidden],#contactPanel[hidden]{display:none!important}
 #contactPanel{margin-top:10px!important;background:white;border:1px solid #cbd8c8;border-radius:12px;padding:12px;margin:0 0 16px;color:#20362b;font-size:15px;line-height:1.5}
 #contactPanel fieldset{border:0;border-bottom:1px solid #e1ebe5;margin:0 0 9px;padding:0 0 8px;min-width:0}
 #contactPanel legend{font-size:16px;font-weight:bold;color:#236b46;padding:0}
@@ -366,6 +366,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 #contactPanel button{background:#23744e;color:white;padding:10px 16px;border-radius:9px;border:none;font-size:16px;width:100%;margin:5px 0}
 </style>
 <form hidden id="contactPanel" autocomplete="off">
+<small id="contactStatus" role="status">相同問卷網址會同步聯絡設定，以最後儲存為準。</small>
 <fieldset><legend>姓名</legend>
 <label><input type="radio" name="cn" id="cn0" checked><span id="cnBase"></span>（初始設定）</label>
 <label><input type="radio" name="cn" id="cn1" aria-label="使用新姓名"><input id="cnText" maxlength="60" placeholder="設定新姓名" aria-label="設定新姓名"></label></fieldset>
@@ -388,18 +389,50 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
   toggle.setAttribute('aria-expanded',String(open));
   if(!open)get('cpGuide').hidden=true;
  }
- toggle.onclick=()=>expand(form.hidden);
+ toggle.onclick=()=>{expand(form.hidden);if(form.hidden&&!saving){dirty=false;applyProfile(displayProfile.get());void window.refreshContactProfile()}};
  form.onkeydown=e=>{if(e.key==='Escape'){expand(false);toggle.focus()}};
  get('cnBase').textContent=originalContact.name||'未提供';
  get('cpBase').textContent=originalContact.phone||'未提供';
  ['n','l','p'].forEach(k=>{
   const field=get('c'+k+'Text'),radio=get('c'+k+'1');
   if(s[k]!==undefined){radio.checked=true;field.value=s[k]}
-  field.onfocus=field.oninput=()=>{radio.checked=true;if(k==='l')get('cpGuide').hidden=false};
+  field.onfocus=field.oninput=()=>{if(!radio.checked)dirty=true;radio.checked=true;if(k==='l')get('cpGuide').hidden=false};
   if(k==='l')field.onblur=()=>get('cpGuide').hidden=true;
  });
- form.oninput=()=>msg.textContent='';
- form.onsubmit=event=>{
+ let dirty=false,saving=false,serial=0;
+ const submit=form.querySelector('button[type=submit]'),status=get('contactStatus');
+ function applyProfile(v){
+  displayProfile.save(v);
+  displayProfile.draw(get('localContact'),'');
+  for(const k of ['n','l','p']){
+   get('c'+k+(v[k]===undefined?'0':'1')).checked=true;
+   get('c'+k+'Text').value=v[k]||'';
+  }
+  dirty=false;
+ }
+ async function cloudContact(action,profile){
+  if(!sessionToken&&!await syncSettings())throw Error('請確認網路連線');
+  if(programAccessLocked())throw Error('無法使用');
+  try{return await requestCloud({action,...originalContact,profile})}
+  catch(e){
+   if(!e.expired)throw e;
+   sessionToken='';
+   if(!await syncSettings()||programAccessLocked())throw e;
+   return requestCloud({action,...originalContact,profile});
+  }
+ }
+ window.refreshContactProfile=async()=>{
+  if(saving||dirty)return;
+  const id=++serial;
+  try{
+   const d=await cloudContact('contactRead');
+   if(id!==serial||dirty||saving||programAccessLocked())return;
+   if(d.rev>0&&d.profile)applyProfile(d.profile);
+   status.textContent=d.rev?'已同步，儲存後會更新所有手機。':'首次同步請在要保留設定的手機按儲存。';
+  }catch{if(id===serial)status.textContent='暫時無法同步，目前顯示本機設定。'}
+ };
+ form.oninput=form.onchange=()=>{dirty=true;msg.textContent=''};
+ form.onsubmit=async event=>{
   event.preventDefault();
   if(programAccessLocked())return;
   const x={};
@@ -411,9 +444,18 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
    if(x.p&&!/^0\d{9}$/.test(x.p))return error('電話須為 0 開頭的 10 位數字。');
   }
   if(!x.l&&!(x.p===undefined?originalContact.phone.trim():x.p))return error('不使用 LINE 時，請設定電話。');
-  try{displayProfile.save(x)}catch{return error('無法儲存，請允許瀏覽器儲存網站資料。')}
-  displayProfile.draw(get('localContact'),'');
-  msg.textContent='';expand(false);toggle.focus();window.scrollTo(0,0);
+  if(saving)return;
+  saving=true;dirty=true;++serial;
+  const controls=[...form.querySelectorAll('input,button')];
+  controls.forEach(el=>el.disabled=true);submit.textContent='儲存中…';
+  try{
+   const result=await cloudContact('contactSave',x);
+   if(!result.rev||!result.profile)throw Error();
+   try{applyProfile(result.profile)}catch{return error('雲端已儲存，請允許瀏覽器儲存網站資料。')}
+   status.textContent='已同步，儲存後會更新所有手機。';
+   msg.textContent='';expand(false);toggle.focus();window.scrollTo(0,0);
+  }catch{error('未確認雲端儲存成功，請檢查網路後再按儲存。')}
+  finally{saving=false;controls.forEach(el=>el.disabled=false);submit.textContent='儲存聯絡設定'}
  };
 })();
 </script>
@@ -8073,7 +8115,7 @@ async function flushPendingEvaluations(){
   }
  }catch{lastCloudOk=false;}finally{flushing=false;syncMessage();}
 }
-async function refreshManagement(){if(await syncSettings()&&!programAccessLocked())await Promise.all([flushPendingEvaluations(),syncDevicePeople()]);}
+async function refreshManagement(){if(await syncSettings()&&!programAccessLocked())await Promise.all([flushPendingEvaluations(),syncDevicePeople(),window.refreshContactProfile()]);}
 window.addEventListener('online',refreshManagement);
 window.addEventListener('storage',event=>{
  if(event.key===assessmentRecordKey)void syncDevicePeople();
