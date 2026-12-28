@@ -309,6 +309,14 @@ html.programAccessPending #programAccessNotice.pending{border:0;box-shadow:none;
 @media(prefers-reduced-motion:reduce){#programAccessChecking:before{animation:none}}
 </style><style>
 html body #localContact,html body #dealerContact{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px!important;line-height:1.4;margin:3px 0}
+#contactRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#contactRow #contactToggle{box-sizing:border-box;flex:0 0 52px;width:52px;height:52px;padding:0;margin:0;border:0;border-radius:9px;background:#236b46;color:#fff;font:bold 14px/1.35 sans-serif;text-align:center;cursor:pointer}
+#contactRow #contactToggle[aria-expanded=true]{background:#164a31}
+html body #contactRow #localContact{display:contents}
+@media(max-width:410px){
+ #contactRow{gap:4px}
+ #contactRow .callPhone,#contactRow .callLine{font-size:14px;padding:0 6px}
+}
 #localContact strong,#dealerContact strong{overflow-wrap:anywhere}
 html body .callLine,html body .callPhone{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 10px;color:white!important;background:#15599c;border-radius:10px;text-decoration:none;font:bold 15px/1.3 sans-serif;white-space:nowrap}
 html body .callLine{background:#008542}
@@ -326,13 +334,10 @@ html body.cardLimited #dealerContact,html body .dealer[hidden]{display:none!impo
 if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden=false;document.getElementById('programAccessFailure').hidden=!isShopBlocked();document.getElementById('programAccessChecking').hidden=isShopBlocked();document.getElementById('programAccessNotice').classList.toggle('pending',!isShopBlocked());}
 </script>
 <div style="max-width:850px;margin:auto;padding:10px 16px;font-size:12px;line-height:1.6">
-<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span id="localContact">正在讀取問卷資料…</span></div>
-<button type="button" id="createShortcut" class="shortcutBtn">將飲食問卷在螢幕桌面放一個捷徑</button>
-<div id="syncState" role="status" hidden style="font-size:12px;color:#53645a">正在連接管理中心…</div>
-</div>
-<section id="portalHome" hidden><h1>紐崔萊營養保健服務</h1><p>請選擇需要的功能</p><div class="portalGrid"><button type="button" class="portalBtn" onclick="portalOpen('assessment')">① 飲食評估</button><button type="button" class="portalBtn" onclick="portalOpen('opp')">② 事業說明簡易opp</button><button type="button" class="portalBtn" onclick="portalOpen('therapy')">③ 食療與營養</button><button type="button" class="portalBtn" onclick="portalOpen('shopping')">④ 分享購物網址</button><button type="button" class="portalBtn" onclick="portalOpen('dietGuide')">⑤ 衛生署每日飲食建議<br>（健康餐說明）</button><button type="button" class="portalBtn" onclick="portalOpen('records')">⑥ 評估與電子名片記錄</button><button type="button" id="customerMenu" class="portalBtn" onclick="portalOpen('customers')" disabled>⑦ 客戶管理</button></div><a id="cloudAdmin" hidden href="https://hou-nutrition-cloud.flowytrout15.chatgpt.site/admin" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:5px;font-size:15px;color:#287944">管理中心</a></section>
-<section id="portalCustomers" hidden><div id="customerTop"><button type="button" onclick="portalOpen('home')">← 返回首頁</button><strong>⑦ 客戶管理</strong></div><p id="customerGate" role="status">正在確認使用權限…</p><iframe id="customerFrame" title="客戶管理" hidden></iframe></section><section id="portalRecords" class="portalPage" hidden><style>
-#contactPanel{background:white;border:1px solid #cbd8c8;border-radius:12px;padding:12px;margin:0 0 16px;color:#20362b;font-size:15px;line-height:1.5}
+<div id="contactRow"><button id="contactToggle" type="button" aria-label="使用者設定" aria-controls="contactPanel" aria-expanded="false">使用者<br>設定</button><span id="localContact">正在讀取問卷資料…</span></div>
+<style>
+#contactPanel[hidden]{display:none!important}
+#contactPanel{margin-top:10px!important;background:white;border:1px solid #cbd8c8;border-radius:12px;padding:12px;margin:0 0 16px;color:#20362b;font-size:15px;line-height:1.5}
 #contactPanel fieldset{border:0;border-bottom:1px solid #e1ebe5;margin:0 0 9px;padding:0 0 8px;min-width:0}
 #contactPanel legend{font-size:16px;font-weight:bold;color:#236b46;padding:0}
 #contactPanel label{display:flex;align-items:center;gap:8px;margin:0;min-height:39px;font-size:15px;font-weight:400;overflow-wrap:anywhere}
@@ -344,7 +349,7 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 #cpGuide ol{padding-left:24px;margin:0}
 #contactPanel button{background:#23744e;color:white;padding:10px 16px;border-radius:9px;border:none;font-size:16px;width:100%;margin:5px 0}
 </style>
-<form id="contactPanel" autocomplete="off">
+<form hidden id="contactPanel" autocomplete="off">
 <fieldset><legend>姓名</legend>
 <label><input type="radio" name="cn" id="cn0" checked><span id="cnBase"></span>（初始設定）</label>
 <label><input type="radio" name="cn" id="cn1" aria-label="使用新姓名"><input id="cnText" maxlength="60" placeholder="設定新姓名" aria-label="設定新姓名"></label></fieldset>
@@ -361,6 +366,14 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 <script>
 (function(){
  const get=id=>document.getElementById(id), form=get('contactPanel'),msg=get('cpMsg'),s=displayProfile.get();
+ const toggle=get('contactToggle');
+ function expand(open){
+  form.hidden=!open;
+  toggle.setAttribute('aria-expanded',String(open));
+  if(!open)get('cpGuide').hidden=true;
+ }
+ toggle.onclick=()=>expand(form.hidden);
+ form.onkeydown=e=>{if(e.key==='Escape'){expand(false);toggle.focus()}};
  get('cnBase').textContent=originalContact.name||'未提供';
  get('cpBase').textContent=originalContact.phone||'未提供';
  ['n','l','p'].forEach(k=>{
@@ -383,11 +396,16 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
   }
   if(!x.l&&!(x.p===undefined?originalContact.phone.trim():x.p))return error('不使用 LINE 時，請設定電話。');
   try{displayProfile.save(x)}catch{return error('無法儲存，請允許瀏覽器儲存網站資料。')}
-  displayProfile.draw(get('localContact'),'使用者：');
-  msg.style.color='#216743';msg.textContent='已儲存。請重新分享名片，讓朋友看到新設定。';
+  displayProfile.draw(get('localContact'),'');
+  msg.textContent='';expand(false);toggle.focus();window.scrollTo(0,0);
  };
 })();
 </script>
+<button type="button" id="createShortcut" class="shortcutBtn">將飲食問卷在螢幕桌面放一個捷徑</button>
+<div id="syncState" role="status" hidden style="font-size:12px;color:#53645a">正在連接管理中心…</div>
+</div>
+<section id="portalHome" hidden><h1>紐崔萊營養保健服務</h1><p>請選擇需要的功能</p><div class="portalGrid"><button type="button" class="portalBtn" onclick="portalOpen('assessment')">① 飲食評估</button><button type="button" class="portalBtn" onclick="portalOpen('opp')">② 事業說明簡易opp</button><button type="button" class="portalBtn" onclick="portalOpen('therapy')">③ 食療與營養</button><button type="button" class="portalBtn" onclick="portalOpen('shopping')">④ 分享購物網址</button><button type="button" class="portalBtn" onclick="portalOpen('dietGuide')">⑤ 衛生署每日飲食建議<br>（健康餐說明）</button><button type="button" class="portalBtn" onclick="portalOpen('records')">⑥ 評估與電子名片記錄</button><button type="button" id="customerMenu" class="portalBtn" onclick="portalOpen('customers')" disabled>⑦ 客戶管理</button></div><a id="cloudAdmin" hidden href="https://hou-nutrition-cloud.flowytrout15.chatgpt.site/admin" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:5px;font-size:15px;color:#287944">管理中心</a></section>
+<section id="portalCustomers" hidden><div id="customerTop"><button type="button" onclick="portalOpen('home')">← 返回首頁</button><strong>⑦ 客戶管理</strong></div><p id="customerGate" role="status">正在確認使用權限…</p><iframe id="customerFrame" title="客戶管理" hidden></iframe></section><section id="portalRecords" class="portalPage" hidden>
 
 <button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button>
 <h2>評估與電子名片記錄</h2><div id="pcardStatsPanel" style="background:#fff;border:1px solid #cbd8c8;border-radius:12px;padding:14px;margin:18px 0">
@@ -722,6 +740,7 @@ document.getElementById('therapyQuery').addEventListener('keydown',e=>{if(e.key=
 
 function portalOpen(page){
  if(programAccessLocked())return;
+ if(!document.getElementById('contactPanel').hidden)document.getElementById('contactToggle').click();
  if(page==='customers'){customerOpen();return;}
  customerOpenRequest++;if(page==='home')document.body.classList.remove('hasGeneratedResult');document.body.classList.toggle('portalHomeMode',page==='home');document.body.classList.remove('customerMode');document.getElementById('portalCustomers').hidden=true;
  const pages={home:'portalHome',assessment:'portalAssessment',opp:'portalOpp',therapy:'portalTherapy',shopping:'portalShopping',dietGuide:'portalDietGuide',records:'portalRecords'};
@@ -7868,7 +7887,7 @@ function applyLocalSettings(){
  adminLink.style.display=isOwnerContact?'block':'none';
  document.getElementById('portalShopLink').href=effectiveShopLink();
  const contact=effectiveContact();
- displayProfile.draw(document.getElementById('localContact'),'使用者：');
+ displayProfile.draw(document.getElementById('localContact'),'');
  if(isShopBlocked())customerLock('此商城代碼已禁止使用客戶管理。');
  else{customerAllowed=true;document.getElementById('customerMenu').disabled=false;document.getElementById('customerMenu').title='';}
  updateShopQR();
