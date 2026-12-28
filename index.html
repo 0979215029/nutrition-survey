@@ -27,6 +27,40 @@ const originalContact = Object.freeze({
  phone:originalParams.get('phone') || (originalShop===SITE_OWNER.shop?SITE_OWNER.phone:''),
  shop:originalShop
 });
+function publicProfile(base,query){
+ const key='contact.v1.'+JSON.stringify([base.name.trim(),base.phone.trim(),base.shop.toUpperCase()]);
+ const validLine=s=>/^https:\/\/(?:line\.me\/(?:R\/)?ti\/p\/|lin\.ee\/)[a-zA-Z0-9_.~@%-]+\/?(?:\?[^\s#]*)?$/.test(s)&&s.length<=512;
+ function validate(v){
+  if(!v||typeof v!=='object')return {};
+  const x={};
+  if(typeof v.n==='string'&&v.n.trim()&&v.n.length<=60)x.n=v.n.trim();
+  if(typeof v.l==='string'&&validLine(v.l))x.l=v.l;
+  if(typeof v.p==='string'&&(/^0\d{9}$/.test(v.p)||(!v.p&&x.l)))x.p=v.p;
+  return x;
+ }
+ let settings={};
+ try{settings=validate(JSON.parse(localStorage.getItem(key)))}catch{}
+ if(query&&query.has('contact')){try{settings=validate(JSON.parse(query.get('contact')))}catch{settings={}}}
+ function current(){
+  return {name:settings.n||base.name,phone:settings.p===undefined?base.phone:settings.p,line:settings.l};
+ }
+ function draw(box,label,override){
+  const v=override||current();
+  box.textContent='';
+  const title=document.createElement('strong');
+  title.textContent=label+(v.name||'未提供');box.appendChild(title);
+  function link(text,href,kind){
+   const a=document.createElement('a');a.textContent=text;a.href=href;a.className=kind;a.rel='noreferrer';box.appendChild(a);
+  }
+  if(/^\+?[\d ()-]{6,30}$/.test(v.phone))link('☎ '+v.phone,'tel:'+v.phone.replace(/[ ()-]/g,''),'callPhone');
+  if(v.line)link('LINE 聯絡我',v.line,'callLine');
+ }
+ return {current,draw,validLine,get:()=>settings,
+ save(v){localStorage.setItem(key,JSON.stringify(v));settings=v},
+ attach(url){if(Object.keys(settings).length)url.searchParams.set('contact',JSON.stringify(settings))}
+ };
+}
+const displayProfile=publicProfile(originalContact);
 const remoteBlockKey='nutritionCloud.blockCache.v1.'+originalShop;
 let remoteBlocked=false;
 function readCachedBlock(){
@@ -273,7 +307,14 @@ html.programAccessPending #programAccessNotice.pending{border:0;box-shadow:none;
 #programAccessChecking:before{content:"";display:block;box-sizing:border-box;margin:0 auto 18px;width:42px;height:42px;border:4px solid #d6e9dc;border-top-color:#287944;border-radius:50%;animation:accessSpin .85s linear infinite}
 @keyframes accessSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#programAccessChecking:before{animation:none}}
-</style></head>
+</style><style>
+html body #localContact,html body #dealerContact{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px!important;line-height:1.4;margin:3px 0}
+#localContact strong,#dealerContact strong{overflow-wrap:anywhere}
+html body .callLine,html body .callPhone{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 10px;color:white!important;background:#15599c;border-radius:10px;text-decoration:none;font:bold 15px/1.3 sans-serif;white-space:nowrap}
+html body .callLine{background:#008542}
+html body.cardLimited #dealerContact,html body .dealer[hidden]{display:none!important}
+</style>
+</head>
 <body>
 <div id="programAccessOverlay" hidden aria-live="polite">
  <div id="programAccessNotice" role="status">
@@ -290,7 +331,64 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 <div id="syncState" role="status" hidden style="font-size:12px;color:#53645a">正在連接管理中心…</div>
 </div>
 <section id="portalHome" hidden><h1>紐崔萊營養保健服務</h1><p>請選擇需要的功能</p><div class="portalGrid"><button type="button" class="portalBtn" onclick="portalOpen('assessment')">① 飲食評估</button><button type="button" class="portalBtn" onclick="portalOpen('opp')">② 事業說明簡易opp</button><button type="button" class="portalBtn" onclick="portalOpen('therapy')">③ 食療與營養</button><button type="button" class="portalBtn" onclick="portalOpen('shopping')">④ 分享購物網址</button><button type="button" class="portalBtn" onclick="portalOpen('dietGuide')">⑤ 衛生署每日飲食建議<br>（健康餐說明）</button><button type="button" class="portalBtn" onclick="portalOpen('records')">⑥ 評估與電子名片記錄</button><button type="button" id="customerMenu" class="portalBtn" onclick="portalOpen('customers')" disabled>⑦ 客戶管理</button></div><a id="cloudAdmin" hidden href="https://hou-nutrition-cloud.flowytrout15.chatgpt.site/admin" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:5px;font-size:15px;color:#287944">管理中心</a></section>
-<section id="portalCustomers" hidden><div id="customerTop"><button type="button" onclick="portalOpen('home')">← 返回首頁</button><strong>⑦ 客戶管理</strong></div><p id="customerGate" role="status">正在確認使用權限…</p><iframe id="customerFrame" title="客戶管理" hidden></iframe></section><section id="portalRecords" class="portalPage" hidden>
+<section id="portalCustomers" hidden><div id="customerTop"><button type="button" onclick="portalOpen('home')">← 返回首頁</button><strong>⑦ 客戶管理</strong></div><p id="customerGate" role="status">正在確認使用權限…</p><iframe id="customerFrame" title="客戶管理" hidden></iframe></section><section id="portalRecords" class="portalPage" hidden><style>
+#contactPanel{background:white;border:1px solid #cbd8c8;border-radius:12px;padding:12px;margin:0 0 16px;color:#20362b;font-size:15px;line-height:1.5}
+#contactPanel fieldset{border:0;border-bottom:1px solid #e1ebe5;margin:0 0 9px;padding:0 0 8px;min-width:0}
+#contactPanel legend{font-size:16px;font-weight:bold;color:#236b46;padding:0}
+#contactPanel label{display:flex;align-items:center;gap:8px;margin:0;min-height:39px;font-size:15px;font-weight:400;overflow-wrap:anywhere}
+#contactPanel input[type=radio]{flex:0 0 19px;width:19px;height:19px;accent-color:#23744e;margin:0}
+#contactPanel input:not([type=radio]){width:100%;min-width:0;flex:1;margin:0;padding:9px;border:1px solid #a4b9ae;border-radius:8px;font-size:16px}
+#contactPanel small,#cpGuide{display:block;font-size:14px;color:#465d53;margin:5px 0}
+#cpGuide[hidden]{display:none}
+#cpGuide{background:#edf7ef;padding:8px;overflow-wrap:anywhere}
+#cpGuide ol{padding-left:24px;margin:0}
+#contactPanel button{background:#23744e;color:white;padding:10px 16px;border-radius:9px;border:none;font-size:16px;width:100%;margin:5px 0}
+</style>
+<form id="contactPanel" autocomplete="off">
+<fieldset><legend>姓名</legend>
+<label><input type="radio" name="cn" id="cn0" checked><span id="cnBase"></span>（初始設定）</label>
+<label><input type="radio" name="cn" id="cn1" aria-label="使用新姓名"><input id="cnText" maxlength="60" placeholder="設定新姓名" aria-label="設定新姓名"></label></fieldset>
+<fieldset><legend>LINE ID</legend>
+<label><input type="radio" name="cl" id="cl0" checked>不使用</label>
+<label><input type="radio" name="cl" id="cl1" aria-label="使用 LINE"><input id="clText" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="貼上 LINE 好友連結" aria-label="LINE 好友連結" aria-describedby="cpGuide"></label>
+<div id="cpGuide" hidden><ol><li>打開 LINE。</li><li>點選「加入好友」。</li><li>點選「行動條碼」。</li><li>點選「我的行動條碼」。</li><li>點選「複製連結」。</li></ol>會得到類似以下的網址：<br>https://line.me/ti/p/XXXXXXXX</div></fieldset>
+<fieldset><legend>電話</legend>
+<label><input type="radio" name="cp" id="cp0" checked><span id="cpBase"></span>（初始設定）</label>
+<label><input type="radio" name="cp" id="cp1" aria-label="使用新電話"><input id="cpText" type="tel" inputmode="numeric" placeholder="設定新電話" aria-label="設定新電話"></label>
+<small>請輸入 0 開頭的 10 位數字。已設定 LINE 時，可選新電話並留空，隱藏畫面上的電話。</small></fieldset>
+<small>僅變更顯示資料。分享網址仍含原始姓名及電話。</small>
+<button type="submit">儲存聯絡設定</button><div id="cpMsg" role="status"></div></form>
+<script>
+(function(){
+ const get=id=>document.getElementById(id), form=get('contactPanel'),msg=get('cpMsg'),s=displayProfile.get();
+ get('cnBase').textContent=originalContact.name||'未提供';
+ get('cpBase').textContent=originalContact.phone||'未提供';
+ ['n','l','p'].forEach(k=>{
+  const field=get('c'+k+'Text'),radio=get('c'+k+'1');
+  if(s[k]!==undefined){radio.checked=true;field.value=s[k]}
+  field.onfocus=field.oninput=()=>{radio.checked=true;if(k==='l')get('cpGuide').hidden=false};
+  if(k==='l')field.onblur=()=>get('cpGuide').hidden=true;
+ });
+ form.oninput=()=>msg.textContent='';
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(programAccessLocked())return;
+  const x={};
+  function error(t){msg.style.color='#ad221e';msg.textContent=t}
+  if(get('cn1').checked){x.n=get('cnText').value.trim();if(!x.n)return error('請輸入新姓名或選擇初始姓名。')}
+  if(get('cl1').checked){x.l=get('clText').value.trim();if(!displayProfile.validLine(x.l))return error('請貼上有效的 LINE 好友連結。')}
+  if(get('cp1').checked){
+   x.p=get('cpText').value.trim();
+   if(x.p&&!/^0\d{9}$/.test(x.p))return error('電話須為 0 開頭的 10 位數字。');
+  }
+  if(!x.l&&!(x.p===undefined?originalContact.phone.trim():x.p))return error('不使用 LINE 時，請設定電話。');
+  try{displayProfile.save(x)}catch{return error('無法儲存，請允許瀏覽器儲存網站資料。')}
+  displayProfile.draw(get('localContact'),'使用者：');
+  msg.style.color='#216743';msg.textContent='已儲存。請重新分享名片，讓朋友看到新設定。';
+ };
+})();
+</script>
+
 <button class="portalBack" type="button" onclick="portalOpen('home')">← 返回首頁</button>
 <h2>評估與電子名片記錄</h2><div id="pcardStatsPanel" style="background:#fff;border:1px solid #cbd8c8;border-radius:12px;padding:14px;margin:18px 0">
   <h3 style="color:#29753d;margin:0 0 8px">電子名片統計</h3>
@@ -6899,8 +6997,8 @@ function render() {
   // 問卷人資料移至左側水分區下方，右側空間留給延伸的統計表。
   c.fillStyle = '#e3edf9';
   c.fillRect(48, 790, 330, 112);
-  text(`問卷人：${v('interviewer') || '未填寫'}`, 62, 835, 20);
-  text(`電話：${v('phone') || '未填寫'}`, 62, 882, 20);
+  text(`問卷人：${displayProfile.current().name || '未填寫'}`, 62, 835, 20);
+  if(displayProfile.current().phone)text(`電話：${displayProfile.current().phone}`, 62, 882, 20);
 
   // 5-6. 健康資料與補充建議；橫線作為上下區塊分界。
   rule(45, sectionDividerY, 1405);
@@ -7314,6 +7412,7 @@ async function shareShopToLine(){
  }
  const url=new URL('https://0979215029.github.io/pcard/');
  url.search=new URLSearchParams({interviewer:name,phone,shop}).toString();
+  displayProfile.attach(url);
  const buttons=[$('shareShopButton'),$('portalShareShopButton')];
  const labels=buttons.map(btn=>btn.textContent);
  let short=existingCardLink(url.href);
@@ -7769,7 +7868,7 @@ function applyLocalSettings(){
  adminLink.style.display=isOwnerContact?'block':'none';
  document.getElementById('portalShopLink').href=effectiveShopLink();
  const contact=effectiveContact();
- document.getElementById('localContact').textContent='使用者：'+(contact.name||'未提供')+'　電話：'+(contact.phone||'未提供');
+ displayProfile.draw(document.getElementById('localContact'),'使用者：');
  if(isShopBlocked())customerLock('此商城代碼已禁止使用客戶管理。');
  else{customerAllowed=true;document.getElementById('customerMenu').disabled=false;document.getElementById('customerMenu').title='';}
  updateShopQR();
