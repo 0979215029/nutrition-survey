@@ -57,7 +57,7 @@ function publicProfile(base,query){
  }
  return {current,draw,validLine,get:()=>settings,
  save(v){localStorage.setItem(key,JSON.stringify(v));settings=v},
- attach(url){if(Object.keys(settings).length)url.searchParams.set('contact',JSON.stringify(settings))}
+ attach(url){url.searchParams.set('contact',JSON.stringify(settings))}
  };
 }
 const displayProfile=publicProfile(originalContact);
@@ -7215,8 +7215,15 @@ function selectedOutputChoices(){
  return {images:choices};
 }
 const shareCaption='數位版訂貨名片，請設為公告並放在記事本裡；點開後先點上方黃色-建立捷徑在手機桌面，以後就不用在Line找連結；如果朋友有需要，請點分享給對方，感謝您的幫忙與支持';
-function shopShareText(url){
- return url+'\n'+shareCaption;
+function shopShareText(short,cardUrl){
+ const q=new URL(cardUrl).searchParams;
+ const base={name:q.get('interviewer')||'',phone:q.get('phone')||'',shop:q.get('shop')||''};
+ if(!q.has('contact'))q.set('contact','{}');
+ const info=publicProfile(base,q).current();
+ const lines=[short,shareCaption,'姓名：'+info.name];
+ if(info.phone)lines.push('電話：'+info.phone);
+ if(info.line)lines.push('LINE：'+info.line);
+ return lines.join('\n');
 }
 function outputCanvasFor(choice){
  if(choice==='details'&&!appleJpg)return canvas;
@@ -7448,7 +7455,7 @@ async function shareShopToLine(){
    }
   }
   if(!programAccessLocked()){
-   window.location.href='https://line.me/R/msg/text/?'+encodeURIComponent(shopShareText(short));
+   window.location.href='https://line.me/R/msg/text/?'+encodeURIComponent(shopShareText(short,url.href));
    delete $('shareShopButton').dataset.nextStep;
   }
  }catch{alert('is.gd 暫時無法建立短網址，請稍後再試。');}
