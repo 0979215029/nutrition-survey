@@ -448,6 +448,13 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 <div style="max-width:850px;margin:auto;padding:10px 16px;font-size:12px;line-height:1.6">
 <div id="contactRow"><button id="contactToggle" type="button" aria-label="使用者設定" aria-controls="contactPanel" aria-expanded="false">使用者<br>設定</button><span id="localContact">正在讀取問卷資料…</span></div>
 <style>
+html body.contactEditing > section,
+html body.contactEditing > footer,
+html body.contactEditing #assessmentDock,
+html body.contactEditing #contactRow #localContact,
+html body.contactEditing #createShortcut,
+html body.contactEditing #syncState {display:none!important}
+html body.contactEditing #contactRow #contactToggle {flex:0 0 auto;width:auto;padding:0 14px;height:44px;font-size:16px}
 #contactPanel[hidden]{display:none!important}
 #contactPanel{margin-top:10px!important;background:white;border:1px solid #cbd8c8;border-radius:12px;padding:12px;margin:0 0 16px;color:#20362b;font-size:15px;line-height:1.5}
 #contactPanel fieldset{border:0;border-bottom:1px solid #e1ebe5;margin:0 0 9px;padding:0 0 8px;min-width:0}
@@ -479,7 +486,12 @@ if(programAccessLocked()){document.getElementById('programAccessOverlay').hidden
 (function () {
     const get = id => document.getElementById(id), form = get('contactPanel'), msg = get('cpMsg'), s = displayProfile.get();
     const toggle = get('contactToggle');
+    const toggleLabel = toggle.innerHTML;
     function expand(open) {
+        document.body.classList.toggle('contactEditing', open);
+        toggle.innerHTML = open ? '← 返回' : toggleLabel;
+        toggle.setAttribute('aria-label', open ? '返回' : '使用者設定');
+        if (open) window.scrollTo(0, 0);
         form.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
         if (!open)
