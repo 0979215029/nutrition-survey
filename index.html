@@ -7981,9 +7981,7 @@ function warmShopLinks() {
     }
 }
 let shopSharePending = false;
-async function shareShopToLine() {
-    if (shopSharePending || programAccessLocked())
-        return;
+function assessmentCardUrl() {
     const contact = effectiveContact();
     const name = contact.name.trim(), phone = contact.phone.trim(), shop = contact.shop;
     if (!name || name.length > 60 || !/^\+?[0-9() -]{6,30}$/.test(phone) || !/^[A-Z0-9]{32}$/.test(shop)) {
@@ -7993,6 +7991,22 @@ async function shareShopToLine() {
     const url = new URL('https://0979215029.github.io/pcard/');
     url.search = queryString({ interviewer: name, phone, shop });
     displayProfile.attach(url);
+    return url;
+}
+async function createCardShortLink(url) {
+    const short = await shortenCard(url.href);
+    cardLinks.set(url.href, short);
+    try {
+        localStorage.setItem(shortCacheKey + url.href, short);
+    }
+    catch (_a) { }
+    return short;
+}
+async function shareShopToLine() {
+    if (shopSharePending || programAccessLocked())
+        return;
+    const url = assessmentCardUrl();
+    if (!url) return;
     const buttons = [$('shareShopButton'), $('portalShareShopButton')];
     const labels = buttons.map(btn => btn.textContent);
     let short = existingCardLink(url.href);
@@ -8007,12 +8021,7 @@ async function shareShopToLine() {
                     return;
             }
             if (!short) {
-                short = await shortenCard(url.href);
-                cardLinks.set(url.href, short);
-                try {
-                    localStorage.setItem(shortCacheKey + url.href, short);
-                }
-                catch (_a) { }
+                short = await createCardShortLink(url);
             }
         }
         if (!programAccessLocked()) {
@@ -8072,8 +8081,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 </script><script>
 let shopQRCanvas=null;
 let shopQRUrl='';
-function updateShopQR(){
- const url=document.getElementById('orderLink').href;
+function updateShopQR(url){
  if(shopQRCanvas&&shopQRUrl===url)return;
  shopQRCanvas=null;shopQRUrl='';
  if(typeof QRCode==='undefined')return;
@@ -8715,7 +8723,6 @@ function applyLocalSettings() {
         document.getElementById('customerMenu').disabled = false;
         document.getElementById('customerMenu').title = '';
     }
-    updateShopQR();
     applyProgramAccessGate();
 }
 async function beforeOutput() {
@@ -8725,6 +8732,23 @@ async function beforeOutput() {
         await syncSettings();
     if (programAccessLocked())
         return false;
+    const card = assessmentCardUrl();
+    if (!card) return false;
+    let short = existingCardLink(card.href);
+    if (!short) {
+        try {
+            short = await createCardShortLink(card);
+        } catch (error) {
+            alert('is.gd 暫時無法建立短網址，請稍後再試。');
+            return false;
+        }
+    }
+    if (programAccessLocked()) return false;
+    if (card.href !== assessmentCardUrl().href) {
+        alert('聯絡資料已更新，請重新產生評估圖。');
+        return false;
+    }
+    updateShopQR(short);
     if (!shopQRCanvas) {
         alert('商城QR碼產生失敗，請重新整理後再試。');
         return false;
