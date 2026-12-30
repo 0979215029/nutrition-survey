@@ -1689,11 +1689,20 @@ const mealRules = [
         ]
     ],
     [
+        "素便當",
+        [
+            2,
+            2,
+            2,
+            1
+        ]
+    ],
+    [
         "素食便當",
         [
-            3,
             2,
-            1,
+            2,
+            2,
             1
         ]
     ],
@@ -3815,8 +3824,8 @@ const mealRules = [
     [
         "甜不辣",
         [
-            3,
-            1,
+            0,
+            0.25,
             0,
             0.5
         ]
@@ -5444,7 +5453,7 @@ const mealRules = [
     [
         "餅乾",
         [
-            1.5,
+            0,
             0,
             0,
             0.5
@@ -6318,6 +6327,7 @@ const milkPowderGrams = { '奶粉': 30, '全脂奶粉': 30, '低脂奶粉': 25, 
 const plainVegetable = new Set('菜|青菜|蔬菜|蔬菜類|芹菜|高麗菜|花椰菜|地瓜葉|空心菜|青江菜|白菜|菠菜|小白菜|大陸妹|葉菜|綠色蔬菜|青花菜|蔬菜沙拉|炒青菜|燙青菜|炒高麗菜|炒地瓜葉|炒空心菜'.split('|'));
 const plainMeat = new Set('肉|魚|魚肉|雞肉|豬肉|牛肉|雞胸肉|瘦肉|雞胸|鴨肉'.split('|'));
 function defaultFoodUnit(n) {
+    if (n === '甜不辣') return '支';
     if (oatNames.has(n) || milkPowderGrams[n] || /^(五穀粉|芝麻粉|蛋白粉|蛋白質粉|優質蛋白|高蛋白|纖維粉)$/.test(n))
         return '匙';
     if (plainVegetable.has(n) || plainMeat.has(n) || n === '優格')
@@ -6519,7 +6529,7 @@ function estimateMeals() {
     const fiberSupplementNames = new Set(supplementRules.map(([name]) => name.toLowerCase()));
     const highFiberFoodNames = new Set(['芹菜', '地瓜', '番薯', '纖維片', '纖維錠', '纖維粉', '高纖飲', '高纖隨身包', '燕麥片', '大燕麥片', '細燕麥片', '燕麥', '大燕麥', '麥片']);
     const zeroOilDrink = name => /(?:咖啡|拿鐵|卡布奇諾|摩卡|豆漿|豆奶|牛奶|鮮奶|羊奶|羊乳|奶茶|優格|優酪乳|發酵乳)$/.test(name) || name === '奶';
-    const mealEstimateRules = mealRules.map(([name, values]) => [name, zeroOilDrink(name) ? [0, ...values.slice(1)] : name.includes('便當') ? [3, ...values.slice(1)] : values]);
+    const mealEstimateRules = mealRules.map(([name, values]) => [name, zeroOilDrink(name) ? [0, ...values.slice(1)] : name.includes('便當') && !/^素(?:食)?便當$/.test(name) ? [3, ...values.slice(1)] : values]);
     const estimateRules = [...Object.entries(dairyMeatMeasures).map(([name, m]) => [name, m.values]), ...labelRequiredDrinks.map(name => [name, [0, 0, 0, 0]]), ...mealEstimateRules.filter(([name]) => !nutMeasures[name] && !oatNames.has(name) && !snackMeasures[name]), ...Object.entries(snackMeasures).map(([name, m]) => [name, m.values]), ...Object.keys(nutMeasures).map(name => [name, [1, 0, 0, 0]]), ['芹菜', [0, 0, 1, 0]], ['番薯', [0, 0, 0, 1]], ['五穀粉', [0, 0, 0, 1]], ['纖維片', [0, 0, 0, 0]], ['纖維錠', [0, 0, 0, 0]], ['纖維粉', [0, 0, 0, 0]], ['高纖飲', [0, 0, 0, 0]], ['高纖隨身包', [0, 0, 0, 0]], ...[...oatNames].map(name => [name, [0, 0, 0, 1 / 8]]), ...supplementRules, ...[...directServingIndex].filter(([name]) => !oatNames.has(name) && !nutMeasures[name] && !mealRules.some(([n]) => n === name) && !supplementRules.some(([n]) => n === name)).map(([name, i]) => [name, [0, 0, 0, 0].map((_, j) => Number(i === j))])];
     for (const [pattern, values] of [[plainVegetable, [0, 0, 1, 0]], [plainMeat, [0, 1, 0, 0]]]) {
         for (const n of pattern)
